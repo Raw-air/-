@@ -42,7 +42,8 @@ ${TEMPO_CSS}
 [data-glass-host],[data-glass-anchor]{-webkit-tap-highlight-color:transparent}
 [data-glass-host][data-glass-ready]{background:transparent!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;animation:none!important;transition:opacity 0.2s,visibility 0.2s!important}
 [data-glass-host][data-glass-ready]:active{transform:none!important}
-[data-glass-host][data-glass-ready]::before{display:none!important}
+.empty-bed-action[data-glass-host][data-glass-ready]::before,.bottom-nav.liquid-nav[data-glass-host][data-glass-ready]::before{display:none!important}
+.liquid-lens[data-glass-host][data-glass-ready] .lens-blur{display:none!important}
 `
 
 let stylesInjected = false
@@ -86,8 +87,8 @@ export function mountGlassHost(host: HTMLElement, opts: GlassMountOptions = {}):
   const clear = material === 'clear'
   const swell = opts.swell ?? true
   const pullEnabled = opts.pull ?? true
-  const tint = opts.tint ?? (clear ? 0.14 : 0)
-  const darkTint = opts.darkTint ?? 0.22
+  const tint = opts.tint ?? (clear ? 0.12 : 0)
+  const darkTint = opts.darkTint ?? 0.08
   const blur = opts.blur ?? 0
 
   let w = 0
@@ -189,13 +190,15 @@ export function mountGlassHost(host: HTMLElement, opts: GlassMountOptions = {}):
           const luminance = 0.2126 * surface[0] + 0.7152 * surface[1] + 0.0722 * surface[2]
           const custom = getComputedStyle(host).getPropertyValue('--glass-tint').trim()
           const t = custom ? engine.resolveColor(custom) : null
-          const tc: Rgb = t ? [t[0], t[1], t[2]] : luminance > 0.5 ? [1, 1, 1] : [0, 0, 0]
-          const tone = 0.2126 * tc[0] + 0.7152 * tc[1] + 0.0722 * tc[2] > 0.5 ? 'light' : 'dark'
+          const isDarkBg = luminance <= 0.5
+          // Dark mode uses a cool translucent white/ice glass tint instead of black so buttons never look dead black.
+          const tc: Rgb = t ? [t[0], t[1], t[2]] : isDarkBg ? [0.92, 0.94, 1.0] : [1, 1, 1]
+          const tone = isDarkBg ? 'dark' : 'light'
           if (host.dataset.glassTone !== tone) host.dataset.glassTone = tone
-          darkGlass = tone === 'dark'
+          darkGlass = isDarkBg
           color = [tc, tc]
           border = darkGlass ? [[1, 1, 1], [1, 1, 1]] : [[0, 0, 0], [0, 0, 0]]
-          borderAlpha = darkGlass ? 0.14 : 0.08
+          borderAlpha = darkGlass ? 0.22 : 0.08
           colorT = 1
           sampled = true
           unpaintable = false
@@ -286,6 +289,7 @@ export function mountGlassHost(host: HTMLElement, opts: GlassMountOptions = {}):
         shadowSoftness: 34 * lerp(0.6, 1, pc),
         shadowOffset: 22 * lerp(0.5, 1, pc),
         strength: 1,
+        tune: clear && darkGlass ? { rim: 1.35, fresnel: 1.35, reflection: 1.25, inner: 1.15 } : undefined,
         color: mixRgb(color[0], color[1], colorT),
         border: border ? mixRgb(border[0], border[1], colorT) : undefined,
         borderAlpha: clear ? borderAlpha : undefined,
@@ -510,11 +514,8 @@ const TINTED_SELECTORS = [
   '.modal-btn.confirm',
   '.confirm-btn.primary-btn',
   '.confirm-btn.danger-btn',
-  '.rc-confirm-action',
   '.review-approve-btn',
-  '.review-reject-btn',
   '.repair-done-btn',
-  '.sf-save-action-btn',
   '#sw-update-now',
   '.action-btn.primary',
   '.action-btn.warning',
@@ -528,7 +529,10 @@ const CLEAR_SELECTORS = [
   '.feedback-pill',
   '.empty-bed-action',
   '.la-btn',
+  '.rc-confirm-action',
   '.rc-date-clickable',
+  '.review-reject-btn',
+  '.sf-save-action-btn',
   '.modal-btn.cancel',
   '.confirm-btn.cancel-btn',
   '.action-btn:not(.primary):not(.warning):not(.danger)',
@@ -561,6 +565,16 @@ export function scanGlassHosts(root: ParentNode = document) {
       }
     })
   }
+  root.querySelectorAll<HTMLElement>('.bottom-nav.liquid-nav').forEach((el) => {
+    if (!mounted.has(el) && !el.hasAttribute('data-glass-skip')) {
+      mountGlassHost(el, { material: 'clear', swell: false, pull: false, tint: 0.14, darkTint: 0.08, blur: 8 })
+    }
+  })
+  root.querySelectorAll<HTMLElement>('.liquid-lens').forEach((el) => {
+    if (!mounted.has(el) && !el.hasAttribute('data-glass-skip')) {
+      mountGlassHost(el, { material: 'clear', swell: false, pull: false, tint: 0.04, darkTint: 0.05, blur: 0 })
+    }
+  })
 }
 
 export function unmountAllGlassHosts() {
