@@ -1,27 +1,26 @@
 /* 導覽列自適應顯色 (程式在 nav-adapt.js)：
-   後面偏亮 → 白玻璃 + 深字；後面偏暗 → 深玻璃 + 亮字。
+   後面偏亮 → 霧白膠囊 + 純白選中塊 + 深字；後面偏暗 → 深玻璃膠囊 + 暗灰選中塊 + 白字。
    選擇器多掛 html body，權重 (0,3,2) 才蓋得過 body.light-mode .bottom-nav.liquid-nav (0,3,1)。 */
 html body .bottom-nav.liquid-nav.nav-on-light {
-  --nav-fill:rgba(255,255,255,.52);--nav-rim:rgba(255,255,255,.75);--nav-top:rgba(255,255,255,.95);
-  --nav-ink:rgba(28,28,32,.72);
-  --lens-fill:rgba(255,255,255,.12);--lens-ring:rgba(255,255,255,.85);
-  --rim-top:rgba(255,255,255,.8);
-  --nav-shadow:0 14px 34px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.1);
+  --nav-fill: rgba(240, 242, 248, 0.78);
+  --nav-rim: rgba(255, 255, 255, 0.86);
+  --nav-top: rgba(255, 255, 255, 0.96);
+  --nav-ink: rgba(28, 28, 34, 0.58);
+  --nav-ink-active: #17171a;
+  --hl-bg: #ffffff;
+  --hl-shadow: 0 2px 8px rgba(15, 23, 42, 0.1), 0 1px 2px rgba(15, 23, 42, 0.06);
+  --nav-shadow: 0 14px 34px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.08);
 }
 html body .bottom-nav.liquid-nav.nav-on-dark {
-  --nav-fill:rgba(22,22,28,.5);--nav-rim:rgba(255,255,255,.18);--nav-top:rgba(255,255,255,.24);
-  --nav-ink:rgba(255,255,255,.82);
-  --lens-fill:rgba(255,255,255,.05);--lens-ring:rgba(255,255,255,.4);
-  --rim-top:rgba(255,255,255,.34);
-  --nav-shadow:0 14px 34px rgba(0,0,0,.34),0 2px 6px rgba(0,0,0,.2);
+  --nav-fill: rgba(24, 24, 30, 0.72);
+  --nav-rim: rgba(255, 255, 255, 0.14);
+  --nav-top: rgba(255, 255, 255, 0.2);
+  --nav-ink: rgba(255, 255, 255, 0.62);
+  --nav-ink-active: #ffffff;
+  --hl-bg: #40404a;
+  --hl-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 8px rgba(0, 0, 0, 0.26);
+  --nav-shadow: 0 14px 34px rgba(0, 0, 0, 0.34), 0 2px 6px rgba(0, 0, 0, 0.2);
 }
-/* 選中的那顆：顏色不換，只加一圈細描邊光，在任何底上都讀得到 */
-.liquid-nav.nav-on-light .lens-item.active .nav-icon {filter:drop-shadow(0 0 1px rgba(255,255,255,.9)) drop-shadow(0 1px 4px rgba(0,0,0,.18));}
-.liquid-nav.nav-on-dark .lens-item.active .nav-icon {filter:drop-shadow(0 0 1px rgba(0,0,0,.6)) drop-shadow(0 1px 6px rgba(191,90,242,.45));}
-/* 換色要淡入，不要一下跳 */
-.liquid-nav::before {transition:background-color .45s ease,box-shadow .45s ease;}
-.liquid-nav .lens-shape {transition:transform .18s cubic-bezier(.2,.8,.2,1),background-color .45s ease;}
-.liquid-nav .nav-item,.liquid-nav .lens-item {transition:transform .2s,color .45s ease;}
 
 /* 首頁上方文字與按鈕 (同一支 nav-adapt.js 量)：bg-on-light = 後面亮 → 深字；bg-on-dark = 後面暗 → 亮字
    html body 開頭讓權重蓋過 body.light-mode 的原規則 */
@@ -39,8 +38,8 @@ html body .changelog-btn.bg-on-light > img[src] {filter:brightness(0);opacity:.8
 html body .changelog-btn.bg-on-dark > img[src] {filter:brightness(0) invert(1);opacity:.95;}
 .home-title,.home-sub,.section-label {transition:color .45s ease,text-shadow .45s ease;}
 .home-date {transition:color .45s ease,background-color .45s ease,border-color .45s ease;}
-.qm-toggle {transition:transform .2s,background .45s ease,color .45s ease,border-color .45s ease;}
+.qm-toggle {transition:transform .2s,background-color .45s ease,color .45s ease,border-color .45s ease;}
 
 @media (prefers-reduced-motion:reduce) {
-  .liquid-nav::before,.liquid-nav .nav-item,.liquid-nav .lens-item,.home-title,.home-sub,.section-label,.home-date {transition:none;}
+  .home-title,.home-sub,.section-label,.home-date {transition:none;}
 }
