@@ -1,0 +1,256 @@
+/* Liquid Glass UI Switch & Select styles
+   Switch: https://liquidglass.onemorethink.dev/docs/switch
+   Select: https://liquidglass.onemorethink.dev/docs/select */
+
+/* ── Liquid Glass Switch ─────────────────────────────────────────────── */
+label.switch.lg-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  cursor: pointer;
+  touch-action: none;
+  overflow: visible;
+  -webkit-tap-highlight-color: transparent;
+}
+
+label.switch.lg-switch > input[type="checkbox"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+label.switch.lg-switch.lg-switch-ready > .slider {
+  display: none !important;
+}
+
+.lg-switch-canvas {
+  position: absolute;
+  pointer-events: none;
+  max-width: none;
+  z-index: 2;
+}
+
+label.switch.lg-switch:has(> input:focus-visible) {
+  outline: 2px solid #3291ff;
+  outline-offset: 3px;
+}
+
+/* 省電模式：停用 WebGL2 畫布，改回扁平開關 */
+body.power-save-mode label.switch.lg-switch > .lg-switch-canvas {
+  display: none !important;
+}
+
+body.power-save-mode label.switch.lg-switch.lg-switch-ready > .slider {
+  display: block !important;
+}
+
+/* ── Liquid Glass Select ─────────────────────────────────────────────── */
+select.lg-select-native {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.lg-select-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+.lg-select-wrap.lg-select-compact {
+  display: inline-block;
+  width: auto;
+  min-width: 112px;
+}
+
+.lg-select-trigger {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px 0 18px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f5f5f7;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lg-select-wrap.lg-select-compact .lg-select-trigger {
+  height: 36px;
+  padding: 0 12px 0 14px;
+  font-size: 13px;
+}
+
+body.light-mode .lg-select-trigger {
+  border-color: rgba(0, 0, 0, 0.1);
+  background: rgba(255, 255, 255, 0.65);
+  color: #17171a;
+}
+
+.lg-select-trigger[data-glass-tone="dark"] {
+  color: #ffffff;
+}
+
+.lg-select-trigger[data-glass-tone="light"] {
+  color: #17171a;
+}
+
+.lg-select-trigger:focus-visible {
+  box-shadow: 0 0 0 2px #3291ff;
+}
+
+.lg-select-trigger:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.lg-select-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lg-select-chevron {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  opacity: 0.65;
+  transition: transform 0.2s ease;
+}
+
+.lg-select-trigger[aria-expanded="true"] .lg-select-chevron {
+  transform: rotate(180deg);
+}
+
+/* 展開的液態玻璃選單面板 (掛在 body，高於所有 modal) */
+.lg-select-popup {
+  position: fixed;
+  z-index: 10050;
+  border-radius: 24px;
+  padding: 6px;
+  font-size: 14px;
+  color: #f5f5f7;
+  outline: none;
+  box-sizing: border-box;
+}
+
+body.light-mode .lg-select-popup {
+  color: #17171a;
+}
+
+.lg-select-popup[data-glass-tone="dark"] {
+  color: #ffffff;
+}
+
+.lg-select-popup[data-glass-tone="light"] {
+  color: #17171a;
+}
+
+.lg-select-list {
+  max-height: 260px;
+  overflow-y: auto;
+  border-radius: 18px;
+  outline: none;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.lg-select-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+  transition: background-color 0.14s ease;
+}
+
+.lg-select-item[data-highlighted] {
+  background: rgba(255, 255, 255, 0.13);
+}
+
+body.light-mode .lg-select-item[data-highlighted],
+.lg-select-popup[data-glass-tone="light"] .lg-select-item[data-highlighted] {
+  background: rgba(0, 0, 0, 0.07);
+}
+
+.lg-select-item[data-selected] {
+  font-weight: 700;
+}
+
+.lg-select-item[data-selected]::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.75;
+  flex-shrink: 0;
+}
+
+.lg-select-item[data-disabled] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* 省電模式：純色實心面板 */
+body.power-save-mode .lg-select-trigger {
+  background: #23232b !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+body.light-mode.power-save-mode .lg-select-trigger {
+  background: #ffffff !important;
+  border-color: rgba(0, 0, 0, 0.12) !important;
+}
+
+body.power-save-mode .lg-select-popup {
+  background: #1f1f26 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+body.light-mode.power-save-mode .lg-select-popup {
+  background: #ffffff !important;
+  border: 1px solid rgba(0, 0, 0, 0.12) !important;
+}
