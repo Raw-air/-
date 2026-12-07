@@ -96,6 +96,7 @@ export function upgradeSwitch(label: HTMLElement) {
   let suppressClick = false
   let handle: GlassViewHandle | null = null
   let disposed = false
+  let mounting = false
 
   const wake = () => handle?.invalidate()
 
@@ -108,69 +109,88 @@ export function upgradeSwitch(label: HTMLElement) {
   input.addEventListener('change', syncVisualState)
   syncVisualState()
 
-  getGlassRuntime()
-    .then((runtime) => {
-      if (disposed) return null
-      return runtime.createView(canvas, () => ({
-        width: (TRACK.w + MARGIN.x * 2) * unit,
-        height: (TRACK.h + MARGIN.top + MARGIN.bottom) * unit,
-        unit,
-        cursorLight: true,
-        step(dt, reduced) {
-          const target = sim.dragPos ?? (input.checked ? 1 : 0)
-          if (reduced || isReducedMotion()) {
-            sim.pos = { x: target, v: 0 }
-            sim.press = { x: sim.pressed ? 1 : 0, v: 0 }
-            return false
-          }
-          const travelling = sim.dragPos === null && Math.abs(sim.pos.x - target) > 0.08
-          const a =
-            sim.dragPos !== null
-              ? stepSpring(sim.pos, target, 40, 1, dt)
-              : stepSpring(sim.pos, target, 15, 1 - KNOB_BOUNCE, dt)
-          const b = stepSpring(sim.press, sim.pressed || travelling ? 1 : 0, PRESS.omega, PRESS.zeta, dt)
-          return a || b
-        },
-        draw(bg, _fg, tokens) {
-          drawTrack(bg, {
-            x: MARGIN.x * unit,
-            y: (MARGIN.top + TRACK.h / 2) * unit,
-            length: w,
-            height: h,
-            fillEnd: (MARGIN.x + TRACK.w) * unit,
-            track: tokens.track,
-            accent: tokens.accent,
-            fillOpacity: saturate(sim.pos.x),
-          })
-          const k = (KNOB.h * LENS_SCALE) / 120
-          const o = { ...scaleOptics(sliderOptics, k), refraction: REFRACTION, cornerRadius: 999 }
-          const lens = pressedLens(sim.press.x, KNOB, { w: KNOB.w * LENS_SCALE, h: KNOB.h * LENS_SCALE }, 1, o)
-          return {
-            ...lens,
-            x: MARGIN.x + PAD + KNOB.w / 2 + sim.pos.x * travel,
-            y: MARGIN.top + TRACK.h / 2,
-            stretchX: 1,
-            stretchY: 1,
-            shiftX: 0,
-            frostCenter: '#ffffff',
-            frostEdge: '#e9ebef',
-          }
-        },
-      }))
-    })
-    .then((view) => {
-      if (!view) return
-      if (disposed) {
-        view.dispose()
-        return
-      }
-      handle = view
-      label.classList.add('lg-switch-ready')
-      handle.invalidate()
-    })
-    .catch(() => {
-      // Fallback: CSS slider remains visible
-    })
+  const mountView = () => {
+    if (handle || mounting || disposed) return
+    mounting = true
+    getGlassRuntime()
+      .then((runtime) => {
+        if (disposed) return null
+        return runtime.createView(canvas, () => ({
+          width: (TRACK.w + MARGIN.x * 2) * unit,
+          height: (TRACK.h + MARGIN.top + MARGIN.bottom) * unit,
+          unit,
+          cursorLight: false,
+          step(dt, reduced) {
+            const target = sim.dragPos ?? (input.checked ? 1 : 0)
+            if (reduced || isReducedMotion()) {
+              sim.pos = { x: target, v: 0 }
+              sim.press = { x: sim.pressed ? 1 : 0, v: 0 }
+              return false
+            }
+            const travelling = sim.dragPos === null && Math.abs(sim.pos.x - target) > 0.08
+            const a =
+              sim.dragPos !== null
+                ? stepSpring(sim.pos, target, 40, 1, dt)
+                : stepSpring(sim.pos, target, 15, 1 - KNOB_BOUNCE, dt)
+            const b = stepSpring(sim.press, sim.pressed || travelling ? 1 : 0, PRESS.omega, PRESS.zeta, dt)
+            return a || b
+          },
+          draw(bg, _fg, tokens) {
+            drawTrack(bg, {
+              x: MARGIN.x * unit,
+              y: (MARGIN.top + TRACK.h / 2) * unit,
+              length: w,
+              height: h,
+              fillEnd: (MARGIN.x + TRACK.w) * unit,
+              track: tokens.track,
+              accent: tokens.accent,
+              fillOpacity: saturate(sim.pos.x),
+            })
+            const k = (KNOB.h * LENS_SCALE) / 120
+            const o = { ...scaleOptics(sliderOptics, k), refraction: REFRACTION, cornerRadius: 999 }
+            const lens = pressedLens(sim.press.x, KNOB, { w: KNOB.w * LENS_SCALE, h: KNOB.h * LENS_SCALE }, 1, o)
+            return {
+              ...lens,
+              x: MARGIN.x + PAD + KNOB.w / 2 + sim.pos.x * travel,
+              y: MARGIN.top + TRACK.h / 2,
+              stretchX: 1,
+              stretchY: 1,
+              shiftX: 0,
+              frostCenter: '#ffffff',
+              frostEdge: '#e9ebef',
+            }
+          },
+        }))
+      })
+      .then((view) => {
+        mounting = false
+        if (!view) return
+        if (disposed) {
+          view.dispose()
+          return
+        }
+        handle = view
+        label.classList.add('lg-switch-ready')
+        handle.invalidate()
+      })
+      .catch(() => {
+        mounting = false
+      })
+  }
+
+  const unmountView = () => {
+    if (!handle) return
+    handle.dispose()
+    handle = null
+    label.classList.remove('lg-switch-ready')
+  }
+
+  // Lazy-mount WebGL2 switch ONLY while Settings page / switch is actually on screen!
+  const io = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) mountView()
+    else unmountView()
+  })
+  io.observe(label)
 
   const localX = (e: PointerEvent) => e.clientX - label.getBoundingClientRect().left
 
@@ -260,6 +280,7 @@ export function upgradeSwitch(label: HTMLElement) {
   const destroy = () => {
     disposed = true
     activeSwitches.delete(label)
+    io.disconnect()
     handle?.dispose()
     handle = null
     canvas.remove()

@@ -1,231 +1,155 @@
-/* Liquid Glass UI Tabs 風格底部導覽：
-   靜止時是乾淨的圓角膠囊底軌 + 實色圓角選中膠囊 ([data-glass-highlight])；
-   點擊、長按或拖曳時喚醒 WebGL2 GlassLens 鏡片，膨脹為清澈折射玻璃滑動並柔和落定。 */
-
-.bottom-nav.liquid-nav,
+/* iOS 26 Liquid Glass 底部導覽：浮動玻璃膠囊 + 一顆橢圓長條鏡片 (可按住左右拖)
+   鏡片裡是放大 1.12 倍的圖示複本，所以每個瀏覽器 (含 iOS Safari) 都有折射放大。
+   --lens-x 註冊成真正的 <length>：鏡片、光暈、複本列、真實列上的遮罩洞都吃同一個數值，
+   一條 transition 全部同步，所以不會出現「真實圖示與複本一前一後滑進來重疊」。 */
+@property --lens-x { syntax: '<length>'; inherits: true; initial-value: 8px; }
+.bottom-nav.liquid-nav,body.light-mode .bottom-nav.liquid-nav {
+  left:50%;right:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));
+  width:min(364px,calc(100% - 36px));height:64px;padding:0 8px;
+  transform:translateX(-50%);border:0;border-radius:40px;
+  background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+  isolation:isolate;overflow:visible;
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  /* 長條圓角鏡片：跟底下的膠囊同一種形狀，只是小一號 */
+  --lens-w:84px;--lens-h:54px;--lens-radius:27px;--nav-w:364px;
+  --lens-ease:cubic-bezier(.22,1.2,.36,1);--lens-time:.55s;
+  --lens-x:8px;
+  transition:--lens-x var(--lens-time) var(--lens-ease);
+  /* 深色：玻璃要暗、亮邊要收斂，才不會像一顆發光的球 */
+  --nav-fill:rgba(40,40,48,.28);--nav-rim:rgba(255,255,255,.16);--nav-top:rgba(255,255,255,.2);
+  --nav-shadow:0 14px 34px rgba(0,0,0,.3),0 2px 6px rgba(0,0,0,.18);
+  --nav-ink:#8e8e96;--nav-ink-active:var(--purple);
+  --lens-fill:rgba(255,255,255,.018);--lens-ring:rgba(255,255,255,.42);--lens-bright:1.05;
+  --rim-top:rgba(255,255,255,.38);--rim-bevel:rgba(255,255,255,.07);--rim-hi:rgba(255,255,255,.09);
+  --rim-bottom:rgba(0,0,0,.16);
+  --halo:0 8px 22px rgba(0,0,0,.12),0 0 18px rgba(255,255,255,.08);
+  --lens-shadow:0 5px 12px rgba(0,0,0,.12);
+}
 body.light-mode .bottom-nav.liquid-nav {
-  position: fixed;
-  left: 50%;
-  right: auto;
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-  width: min(364px, calc(100% - 36px));
-  height: 64px;
-  padding: 5px;
-  gap: 4px;
-  display: flex;
-  align-items: stretch;
-  transform: translateX(-50%);
-  border: 0;
-  border-radius: 9999px;
-  isolation: isolate;
-  overflow: visible;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-  -webkit-tap-highlight-color: transparent;
-  --lens-x: 5px;
-
-  /* 深色模式：柔和暗玻璃底軌 + 中性灰浮起選中膠囊 + 俐落白字 */
-  --nav-fill: rgba(28, 28, 34, 0.72);
-  --nav-rim: rgba(255, 255, 255, 0.12);
-  --nav-top: rgba(255, 255, 255, 0.16);
-  --nav-shadow: 0 14px 34px rgba(0, 0, 0, 0.34), 0 2px 6px rgba(0, 0, 0, 0.2);
-  --nav-ink: rgba(235, 235, 245, 0.58);
-  --nav-ink-active: #ffffff;
-  --hl-bg: #40404a;
-  --hl-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 2px 8px rgba(0, 0, 0, 0.24);
-
-  background: var(--nav-fill);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  box-shadow: inset 0 0 0 1px var(--nav-rim), inset 0 1px 0 var(--nav-top), var(--nav-shadow);
-  transition: background-color 0.35s ease, box-shadow 0.35s ease;
+  --nav-fill:rgba(255,255,255,.42);--nav-rim:rgba(255,255,255,.9);--nav-top:#fff;
+  --nav-shadow:0 18px 40px rgba(60,70,100,.16),0 2px 6px rgba(60,70,100,.08);
+  --nav-ink:#8a8a8e;--nav-ink-active:var(--purple);
+  --lens-fill:rgba(255,255,255,.07);--lens-ring:rgba(255,255,255,.88);--lens-bright:1.03;
+  --rim-top:rgba(255,255,255,.82);--rim-bevel:rgba(255,255,255,.2);--rim-hi:rgba(255,255,255,.24);
+  --rim-bottom:rgba(0,0,0,.16);
+  --halo:0 10px 26px rgba(60,70,100,.12),0 0 12px rgba(255,255,255,.28);
+  --lens-shadow:0 8px 18px rgba(60,70,100,.18);
 }
-
-body.light-mode .bottom-nav.liquid-nav {
-  /* 淺色模式：淡灰霧面膠囊底軌 + 純白選中膠囊 + 深黑字 (與 Liquid Glass Tabs 一致) */
-  --nav-fill: rgba(236, 238, 245, 0.78);
-  --nav-rim: rgba(255, 255, 255, 0.88);
-  --nav-top: rgba(255, 255, 255, 0.96);
-  --nav-shadow: 0 16px 36px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
-  --nav-ink: #73737a;
-  --nav-ink-active: #17171a;
-  --hl-bg: #ffffff;
-  --hl-shadow: 0 2px 8px rgba(15, 23, 42, 0.09), 0 1px 2px rgba(15, 23, 42, 0.05);
+/* 拖曳時鏡片必須 1:1 跟著手指，兩種主題都要蓋掉上面那條 transition (深色/淺色的選擇器權重不同，要各寫一次) */
+.bottom-nav.liquid-nav.is-dragging,body.light-mode .bottom-nav.liquid-nav.is-dragging {transition:none;}
+/* 膠囊本體 */
+.liquid-nav::before {
+  content:'';position:absolute;inset:0;border-radius:inherit;z-index:-2;
+  background:var(--nav-fill);
+  backdrop-filter:blur(18px) saturate(200%) brightness(1.08);-webkit-backdrop-filter:blur(18px) saturate(200%) brightness(1.08);
+  box-shadow:inset 0 0 0 1px var(--nav-rim),inset 0 1px 0 var(--nav-top),var(--nav-shadow);
 }
-
-/* 停用舊版 ::before / ::after 膠囊光暈，避免干擾 WebGL2 鏡片與底軌取色 */
-.bottom-nav.liquid-nav::before,
-.bottom-nav.liquid-nav::after {
-  content: none;
-  display: none;
+/* 鏡片後方的柔和粉/藍光暈 (soft glow, hints of pink) */
+.liquid-nav::after {
+  content:'';position:absolute;left:0;top:50%;width:var(--lens-w);height:var(--lens-h);
+  margin-top:calc(var(--lens-h) / -2);border-radius:var(--lens-radius);z-index:-1;pointer-events:none;
+  transform:translate3d(var(--lens-x),0,0);
+  box-shadow:var(--halo);
 }
-
-/* 導覽選項 (role="tab") */
-.liquid-nav .nav-item,
-body.light-mode .liquid-nav .nav-item {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  padding: 4px 0;
-  gap: 2px;
-  border: 0;
-  border-radius: 9999px;
-  background: transparent;
-  box-shadow: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: var(--nav-ink);
-  font: inherit;
-  cursor: pointer;
-  outline: none;
-  -webkit-tap-highlight-color: transparent;
-  transition: color 0.2s ease;
+/* 真實的四顆按鈕：包成一列，在鏡片位置挖一個橢圓洞 → 鏡片下只看得到複本，不會疊影 */
+.liquid-nav .nav-row {
+  display:flex;flex:1;min-width:0;height:64px;align-items:center;
+  --hole-l:calc(var(--lens-x) - 8px + 3px);
+  --hole-r:calc(var(--lens-x) - 8px + var(--lens-w) - 3px);
+  -webkit-mask-image:linear-gradient(90deg,#000 var(--hole-l),transparent calc(var(--hole-l) + 3px),transparent calc(var(--hole-r) - 3px),#000 var(--hole-r));
+  mask-image:linear-gradient(90deg,#000 var(--hole-l),transparent calc(var(--hole-l) + 3px),transparent calc(var(--hole-r) - 3px),#000 var(--hole-r));
 }
-
-.liquid-nav .nav-item:hover,
-body.light-mode .liquid-nav .nav-item:hover {
-  color: var(--nav-ink-active);
+/* 鏡片外層：只負責位移 */
+.liquid-lens {
+  position:absolute;left:0;top:50%;width:var(--lens-w);height:var(--lens-h);
+  margin-top:calc(var(--lens-h) / -2);z-index:2;pointer-events:none;
+  transform:translate3d(var(--lens-x),0,0);
+  will-change:transform;
 }
-
-.liquid-nav .nav-item.active,
-body.light-mode .liquid-nav .nav-item.active {
-  color: var(--nav-ink-active);
+/* 鏡片本體：橢圓裁切、按住時微放大、拖曳時依速度拉長、行進時的液態擠壓 */
+.lens-shape {
+  position:absolute;inset:0;border-radius:var(--lens-radius);overflow:hidden;isolation:isolate;
+  -webkit-mask-image:-webkit-radial-gradient(#fff,#000);
+  background:var(--lens-fill);
+  box-shadow:var(--lens-shadow);
+  transform:scale(var(--lens-sx,1),var(--lens-sy,1));
+  transition:transform .18s cubic-bezier(.2,.8,.2,1);
 }
-
-/* 鏡片移動中關閉字色過渡；鏡片行進中把選中標籤暫回未選色，由鏡片依形狀裁出選中色 */
-.liquid-nav[data-glass-moving] .nav-item,
-body.light-mode .liquid-nav[data-glass-moving] .nav-item {
-  transition: none;
+.liquid-nav.is-pressing .lens-shape {transform:scale(calc(var(--lens-sx,1) * 1.05),calc(var(--lens-sy,1) * 1.07));}
+.liquid-nav.is-dragging .lens-shape {transition:transform .06s linear;}
+.lens-blur {
+  position:absolute;inset:0;border-radius:var(--lens-radius);
+  backdrop-filter:blur(.5px) saturate(165%) brightness(var(--lens-bright)) contrast(1.04);-webkit-backdrop-filter:blur(.5px) saturate(165%) brightness(var(--lens-bright)) contrast(1.04);
 }
-
-.liquid-nav[data-glass-traveling] .nav-item.active,
-body.light-mode .liquid-nav[data-glass-traveling] .nav-item.active {
-  color: var(--nav-ink);
+@keyframes liquid-squish {
+  0% {transform:scale(1,1);}
+  38% {transform:scale(1.18,.86);}
+  72% {transform:scale(.98,1.04);}
+  100% {transform:scale(1,1);}
 }
-
-/* 靜止時的選中膠囊；WebGL2 鏡片畫出第一幀後自動隱藏 */
-.liquid-nav [data-glass-highlight] {
-  position: absolute;
-  inset: 0;
-  border-radius: 9999px;
-  background: var(--hl-bg);
-  box-shadow: var(--hl-shadow);
-  pointer-events: none;
-  z-index: 1;
+.liquid-lens.is-travelling .lens-shape {animation:liquid-squish .5s cubic-bezier(.32,.9,.3,1);}
+/* 放大層：跟真實那一列同樣排版的複本，以鏡片中心放大 */
+.lens-zoom {position:absolute;inset:0;transform:scale(1.2);}
+/* 邊緣折射外框：navigation.js 會掛上 SVG 位移濾鏡 */
+.lens-bend {position:absolute;inset:0;}
+/* 無色色散的透明厚邊 */
+.lens-rim::after {
+  content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(145deg,rgba(255,255,255,.32),transparent 42%,rgba(255,255,255,.12));
+  -webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,transparent 60%,#000 94%);
+  mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,transparent 60%,#000 94%);
+  opacity:.28;
 }
-
-.liquid-nav[data-glass-moving] [data-glass-highlight] {
-  opacity: 0;
+body.light-mode .lens-rim::after {opacity:.4;}
+.lens-row {
+  position:absolute;top:calc((var(--lens-h) - 64px) / 2);left:calc(8px - var(--lens-x));
+  width:calc(var(--nav-w) - 16px);height:64px;display:flex;
 }
-
-/* 圖示與文字疊在靜止膠囊之上 (z-index: 20)，並保持中線對齊 */
-.liquid-nav .nav-icon,
-.liquid-nav .nav-label,
-body.light-mode .liquid-nav .nav-icon,
-body.light-mode .liquid-nav .nav-label,
-.liquid-nav .nav-item.active .nav-icon,
-.liquid-nav .nav-item.active .nav-label,
-body.light-mode .liquid-nav .nav-item.active .nav-icon,
-body.light-mode .liquid-nav .nav-item.active .nav-label {
-  position: relative;
-  z-index: 20;
-  color: inherit;
-  filter: none;
-  transform: none;
-  opacity: 1;
-  transition: none;
+.lens-item {
+  flex:1;min-width:0;height:64px;padding:9px 0 7px;gap:2px;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  color:var(--nav-ink);transition:color .25s;
 }
-
-.liquid-nav .nav-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 24px;
+.lens-item.active {color:var(--nav-ink-active);}
+.lens-item.active .nav-icon {filter:drop-shadow(0 1px 6px rgba(191,90,242,.45));}
+/* 邊緣：亮環、上方鏡面高光與底部內陰影，全部使用中性色 */
+.lens-rim {
+  position:absolute;inset:0;border-radius:var(--lens-radius);z-index:2;
+  background:radial-gradient(ellipse 60% 55% at 32% 20%,var(--rim-hi),rgba(255,255,255,0) 70%);
+  box-shadow:inset 0 0 0 1px var(--lens-ring),
+    inset 0 1px 1px var(--rim-top),
+    inset 2px 2px 5px var(--rim-bevel),
+    inset 0 -2px 4px -2px var(--rim-bottom),
+    inset -2px -2px 5px rgba(255,255,255,.04),
+    inset 2px 2px 6px rgba(255,255,255,.03);
 }
-
-.liquid-nav .nav-icon svg {
-  display: block;
-  width: 22px;
-  height: 22px;
-  stroke-width: 2;
-  margin: 0;
-  transform: none;
-  fill: none;
+/* 導覽項目 */
+.liquid-nav .nav-item {height:64px;padding:9px 0 7px;gap:2px;border:0;background:none;box-shadow:none;min-width:0;flex:1;border-radius:32px;color:var(--nav-ink);font:inherit;transition:transform .2s,color .25s;touch-action:none;}
+.liquid-nav .nav-icon,.liquid-nav .nav-label,body.light-mode .liquid-nav .nav-icon,body.light-mode .liquid-nav .nav-label {color:inherit;filter:none;transform:none;opacity:1;transition:none;}
+.liquid-nav .nav-label {font-size:10px;line-height:14px;font-weight:600;letter-spacing:.2px;}
+.liquid-nav .nav-icon {display:flex;align-items:center;justify-content:center;height:25px;}
+.liquid-nav .nav-icon svg {display:block;width:23px;height:23px;stroke-width:2;margin:0;transform:none;}
+.liquid-nav .nav-item.active,body.light-mode .liquid-nav .nav-item.active {color:var(--nav-ink-active);}
+.liquid-nav .nav-item.active .nav-icon,.liquid-nav .nav-item.active .nav-label,
+body.light-mode .liquid-nav .nav-item.active .nav-icon,body.light-mode .liquid-nav .nav-item.active .nav-label {color:inherit;filter:none;transform:none;}
+.liquid-nav .nav-item.active .nav-label,.lens-item.active .nav-label {font-weight:700;}
+.liquid-nav .nav-item.active .nav-icon svg,.lens-item.active .nav-icon svg {fill:rgba(191,90,242,.14);}
+.liquid-nav .nav-item:focus-visible {outline:2px solid #b5e9ff;outline-offset:3px;}
+.liquid-nav .nav-item:active {transform:scale(.93);}
+.liquid-nav.is-dragging .nav-item:active {transform:none;}
+/* 沒有 @property 的舊瀏覽器：退回逐元素 transition (遮罩洞會直接跳，不會動畫) */
+.liquid-nav.no-prop {transition:none;}
+.liquid-nav.no-prop .liquid-lens,.liquid-nav.no-prop::after {transition:transform var(--lens-time) var(--lens-ease);}
+.liquid-nav.no-prop .lens-row {transition:left var(--lens-time) var(--lens-ease);}
+.bottom-nav.liquid-nav.no-prop.is-dragging .liquid-lens,body.light-mode .bottom-nav.liquid-nav.no-prop.is-dragging .liquid-lens,
+.bottom-nav.liquid-nav.no-prop.is-dragging::after,body.light-mode .bottom-nav.liquid-nav.no-prop.is-dragging::after,
+.bottom-nav.liquid-nav.no-prop.is-dragging .lens-row,body.light-mode .bottom-nav.liquid-nav.no-prop.is-dragging .lens-row {transition:none;}
+/* 滿版 (手機 PWA 隱藏系統導覽列) 時 safe-area 會變 0，保底 12px (離螢幕底 28px)，不會沉到貼底 */
+@media (display-mode:fullscreen) {
+  .bottom-nav.liquid-nav,body.light-mode .bottom-nav.liquid-nav {bottom:calc(16px + max(env(safe-area-inset-bottom,0px),12px));}
+  body {padding-bottom:calc(var(--nav-h) + max(var(--safe-b),24px) + 32px);}
 }
-
-.liquid-nav .nav-label {
-  font-size: 10px;
-  line-height: 14px;
-  font-weight: 600;
-  letter-spacing: 0.2px;
-}
-
-.liquid-nav .nav-item.active .nav-label {
-  font-weight: 700;
-}
-
-.liquid-nav .nav-item:focus-visible {
-  box-shadow: 0 0 0 2px #3291ff;
-}
-
-.liquid-nav .nav-item:active {
-  transform: none;
-}
-
-/* 主題圓形擴散快照期間關掉毛玻璃以維持流暢 */
-html.vt-active .bottom-nav.liquid-nav {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  background: rgba(28, 28, 34, 0.94) !important;
-}
-
-html.vt-active body.light-mode .bottom-nav.liquid-nav {
-  background: rgba(236, 238, 245, 0.95) !important;
-}
-
-/* 省電模式：實心膠囊 + 扁平選中塊，不啟用毛玻璃與 WebGL2 鏡片 */
-body.power-save-mode .bottom-nav.liquid-nav {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  --nav-fill: #1b1b22;
-  --nav-rim: rgba(255, 255, 255, 0.1);
-  --nav-top: transparent;
-  --nav-shadow: none;
-  --hl-bg: #363640;
-  --hl-shadow: none;
-}
-
-body.light-mode.power-save-mode .bottom-nav.liquid-nav {
-  --nav-fill: #eceef4;
-  --nav-rim: rgba(0, 0, 0, 0.08);
-  --nav-top: transparent;
-  --nav-shadow: none;
-  --hl-bg: #ffffff;
-  --hl-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-}
-
-body.power-save-mode .liquid-nav .glass-lens-canvas {
-  display: none !important;
-}
-
-/* 滿版 (手機 PWA 隱藏系統導覽列) 時 safe-area 會變 0，保底 12px，不會沉到貼底 */
-@media (display-mode: fullscreen) {
-  .bottom-nav.liquid-nav,
-  body.light-mode .bottom-nav.liquid-nav {
-    bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), 12px));
-  }
-  body {
-    padding-bottom: calc(var(--nav-h) + max(var(--safe-b), 24px) + 32px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bottom-nav.liquid-nav,
-  .liquid-nav .nav-item {
-    transition: none;
-  }
+@media (prefers-reduced-motion:reduce) {
+  .liquid-nav,.liquid-nav.no-prop .liquid-lens,.liquid-nav.no-prop::after,.liquid-nav.no-prop .lens-row {transition:none;}
+  .liquid-lens.is-travelling .lens-shape {animation:none;}
 }

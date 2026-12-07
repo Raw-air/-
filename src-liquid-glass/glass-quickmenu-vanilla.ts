@@ -50,9 +50,19 @@ export function enableGlassQuickMenu() {
   })
   panel.append(panelCanvas, holdEl, shadowEl, list)
 
-  const offTrigger = morph.setTrigger(triggerCanvas)
+  let offTrigger: (() => void) | null = null
   let offPanel: (() => void) | null = null
   let closeTimer = 0
+
+  const toggleIo = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) {
+      if (!offTrigger) offTrigger = morph.setTrigger(triggerCanvas)
+    } else if (offTrigger && !panel.classList.contains('open')) {
+      offTrigger()
+      offTrigger = null
+    }
+  })
+  toggleIo.observe(toggle)
 
   const unmountPanel = () => {
     clearTimeout(closeTimer)
@@ -69,6 +79,7 @@ export function enableGlassQuickMenu() {
       closeTimer = 0
       delete panel.dataset.endingStyle
       panel.dataset.side = 'bottom'
+      if (!offTrigger) offTrigger = morph.setTrigger(triggerCanvas)
       if (!offPanel) {
         offPanel = morph.setPanel(panelCanvas, holdEl, shadowEl)
       }
@@ -91,9 +102,11 @@ export function enableGlassQuickMenu() {
     clearTimeout(closeTimer)
     mo.disconnect()
     themeMo.disconnect()
+    toggleIo.disconnect()
     offPanel?.()
     offPanel = null
-    offTrigger()
+    offTrigger?.()
+    offTrigger = null
     triggerCanvas.remove()
     panelCanvas.remove()
     holdEl.remove()

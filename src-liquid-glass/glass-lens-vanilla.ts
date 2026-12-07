@@ -441,31 +441,34 @@ function mountGlassLens(root: HTMLElement, opts: GlassLensMountOptions = {}): Gl
           blurEdge: lerp(2.2, 4, frost),
           frost,
         },
-        cursorLight: true,
+        cursorLight: !window.matchMedia('(pointer: coarse)').matches,
         pointerLight: true,
-        reflection: {
-          height: tall,
-          paint: (around, reach) => {
-            drawAround(
-              around,
-              document.body,
-              {
-                left: box.left - padX,
-                top: box.top - padTop,
-                width: root.offsetWidth + 2 * padX,
-                height: root.offsetHeight + padTop + padBottom,
+        // Skip full-document DOM reflection walk on touchscreens so mobile nav dragging stays locked at 60fps
+        reflection: window.matchMedia('(pointer: coarse)').matches
+          ? undefined
+          : {
+              height: tall,
+              paint: (around, reach) => {
+                drawAround(
+                  around,
+                  document.body,
+                  {
+                    left: box.left - padX,
+                    top: box.top - padTop,
+                    width: root.offsetWidth + 2 * padX,
+                    height: root.offsetHeight + padTop + padBottom,
+                  },
+                  reach,
+                  {
+                    skip: (el) => el === canvas || el.hasAttribute('data-glass-skip'),
+                    onStale: () => {
+                      view.dirty = true
+                      engine.wake()
+                    },
+                  },
+                )
               },
-              reach,
-              {
-                skip: (el) => el === canvas || el.hasAttribute('data-glass-skip'),
-                onStale: () => {
-                  view.dirty = true
-                  engine.wake()
-                },
-              },
-            )
-          },
-        },
+            },
         screenX: box.left + mx.x,
         screenY: box.top + my.x,
       }

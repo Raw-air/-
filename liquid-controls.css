@@ -4,6 +4,132 @@
      Quick Menu (GlassMenu grow), Buttons (GlassButton clear/tinted + pull/swell),
      Dialogs (GlassDialog spring rise + frosted pane), Toasts, and Apple proportions. */
 
+/* ── BETA 測試標籤 ───────────────────────────────────────────────────── */
+.beta-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 9999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  line-height: 16px;
+  color: #60a5fa;
+  background: rgba(59, 130, 246, 0.16);
+  border: 1px solid rgba(96, 165, 250, 0.35);
+}
+
+body.light-mode .beta-tag {
+  color: #0070f3;
+  background: rgba(0, 112, 243, 0.1);
+  border-color: rgba(0, 112, 243, 0.28);
+}
+
+/* ── Apple Glass Mode: Liquid Glass Tabs 底部導覽（僅開啟時套用，關閉維持原版） ── */
+html body.apple-glass-mode .bottom-nav.liquid-nav {
+  padding: 5px;
+  gap: 4px;
+  border-radius: 9999px;
+  --nav-fill: rgba(28, 28, 34, 0.72);
+  --nav-rim: rgba(255, 255, 255, 0.12);
+  --nav-top: rgba(255, 255, 255, 0.16);
+  --nav-shadow: 0 14px 34px rgba(0, 0, 0, 0.34), 0 2px 6px rgba(0, 0, 0, 0.2);
+  --nav-ink: rgba(235, 235, 245, 0.58);
+  --nav-ink-active: #ffffff;
+  --hl-bg: #40404a;
+  --hl-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 2px 8px rgba(0, 0, 0, 0.24);
+  background: var(--nav-fill);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: inset 0 0 0 1px var(--nav-rim), inset 0 1px 0 var(--nav-top), var(--nav-shadow);
+  transition: background-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+html body.apple-glass-mode.light-mode .bottom-nav.liquid-nav,
+html body.apple-glass-mode .bottom-nav.liquid-nav.nav-on-light {
+  --nav-fill: rgba(236, 238, 245, 0.78);
+  --nav-rim: rgba(255, 255, 255, 0.88);
+  --nav-top: rgba(255, 255, 255, 0.96);
+  --nav-shadow: 0 16px 36px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+  --nav-ink: #73737a;
+  --nav-ink-active: #17171a;
+  --hl-bg: #ffffff;
+  --hl-shadow: 0 2px 8px rgba(15, 23, 42, 0.09), 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+html body.apple-glass-mode .bottom-nav.liquid-nav.nav-on-dark {
+  --nav-fill: rgba(24, 24, 30, 0.72);
+  --nav-rim: rgba(255, 255, 255, 0.14);
+  --nav-top: rgba(255, 255, 255, 0.2);
+  --nav-ink: rgba(255, 255, 255, 0.62);
+  --nav-ink-active: #ffffff;
+  --hl-bg: #40404a;
+  --hl-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 8px rgba(0, 0, 0, 0.26);
+}
+
+body.apple-glass-mode .bottom-nav.liquid-nav::before,
+body.apple-glass-mode .bottom-nav.liquid-nav::after,
+body.apple-glass-mode .bottom-nav.liquid-nav .liquid-lens {
+  display: none !important;
+}
+
+body.apple-glass-mode .bottom-nav.liquid-nav .nav-row {
+  height: 100%;
+  gap: 4px;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+body.apple-glass-mode .bottom-nav.liquid-nav .nav-item {
+  position: relative;
+  height: 100%;
+  padding: 4px 0;
+  border-radius: 9999px;
+  justify-content: center;
+  transition: color 0.2s ease;
+}
+
+body.apple-glass-mode .bottom-nav.liquid-nav[data-glass-moving] .nav-item {
+  transition: none;
+}
+
+body.apple-glass-mode .bottom-nav.liquid-nav[data-glass-traveling] .nav-item.active {
+  color: var(--nav-ink);
+}
+
+body.apple-glass-mode .bottom-nav.liquid-nav [data-glass-highlight] {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--hl-bg);
+  box-shadow: var(--hl-shadow);
+  pointer-events: none;
+  z-index: 1;
+}
+
+body.apple-glass-mode .bottom-nav.liquid-nav[data-glass-moving] [data-glass-highlight] {
+  opacity: 0;
+}
+
+body.apple-glass-mode .bottom-nav.liquid-nav .nav-icon,
+body.apple-glass-mode .bottom-nav.liquid-nav .nav-label,
+body.apple-glass-mode .bottom-nav.liquid-nav .nav-item.active .nav-icon,
+body.apple-glass-mode .bottom-nav.liquid-nav .nav-item.active .nav-label {
+  position: relative;
+  z-index: 20;
+  color: inherit;
+  filter: none;
+  transform: none;
+}
+
+body.apple-glass-mode .bottom-nav.liquid-nav .nav-item.active .nav-icon svg {
+  fill: none;
+}
+
+body.apple-glass-mode .bottom-nav.liquid-nav .nav-item:active {
+  transform: none;
+}
+
 /* ── Liquid Glass Switch (active when apple-glass-mode is ON) ─────────── */
 label.switch.lg-switch {
   position: relative;
@@ -322,7 +448,7 @@ body.apple-glass-mode #qm-panel[data-glass-tone="light"] {
   --qm-hover: rgba(0, 0, 0, 0.07);
 }
 
-/* 3. Dialogs / Modals (GlassDialog exact Apple spring rise & frosted refractive pane) */
+/* 3. Dialogs / Modals (GPU-composited frosted GlassDialog + exact Apple spring rise) */
 body.apple-glass-mode .modal-overlay {
   background: rgba(0, 0, 0, 0.36);
   backdrop-filter: none;
@@ -337,13 +463,23 @@ body.apple-glass-mode.light-mode .modal-overlay {
 body.apple-glass-mode .modal-overlay .modal-card {
   border-radius: 34px !important;
   overflow: visible !important;
-  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.22);
+  background: rgba(24, 24, 30, 0.72) !important;
+  backdrop-filter: blur(28px) saturate(185%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(185%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 28px 70px rgba(0, 0, 0, 0.36);
   scale: 0.92;
   opacity: 0;
   transform: none !important;
   transition:
     opacity 0.15s cubic-bezier(0.23, 1, 0.32, 1),
     scale 0.15s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+body.apple-glass-mode.light-mode .modal-overlay .modal-card {
+  background: rgba(255, 255, 255, 0.76) !important;
+  border-color: rgba(255, 255, 255, 0.85) !important;
+  box-shadow: inset 0 1px 0 #ffffff, 0 28px 70px rgba(15, 23, 42, 0.18);
 }
 
 body.apple-glass-mode .modal-overlay.visible .modal-card,

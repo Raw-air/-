@@ -109,7 +109,16 @@ export function upgradeSelect(select: HTMLSelectElement) {
   select.setAttribute('aria-hidden', 'true')
   select.insertAdjacentElement('afterend', wrap)
 
-  const cleanupTrigger = morph.setTrigger(triggerCanvas)
+  let cleanupTrigger: (() => void) | null = null
+  const triggerIo = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) {
+      if (!cleanupTrigger) cleanupTrigger = morph.setTrigger(triggerCanvas)
+    } else if (cleanupTrigger && !isOpen) {
+      cleanupTrigger()
+      cleanupTrigger = null
+    }
+  })
+  triggerIo.observe(trigger)
 
   const syncLabel = () => {
     const opt = select.options[select.selectedIndex]
@@ -255,6 +264,7 @@ export function upgradeSelect(select: HTMLSelectElement) {
     if (select.disabled || !select.options.length) return
     if (activeClose && activeClose !== closePopup) activeClose()
     if (popupEl) finishUnmount()
+    if (!cleanupTrigger) cleanupTrigger = morph.setTrigger(triggerCanvas)
 
     isOpen = true
     activeClose = closePopup
@@ -349,7 +359,9 @@ export function upgradeSelect(select: HTMLSelectElement) {
   const destroy = () => {
     activeSelects.delete(select)
     closePopup(true)
-    cleanupTrigger()
+    triggerIo.disconnect()
+    cleanupTrigger?.()
+    cleanupTrigger = null
     unsubProps()
     select.removeEventListener('change', syncLabel)
     optObserver.disconnect()
