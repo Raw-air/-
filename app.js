@@ -67,7 +67,7 @@ window.ensureMarked = function ensureMarked() {
 // 這裡不改變 localStorage 是主要來源這件事（測試會直接操作 localStorage 的 key），
 // 只是每次寫入時同步備份一份到 cookie 與 IndexedDB，開機時若 localStorage 缺值
 // 才從備援還原回去。
-const PREFS_KEYS = ['mute_sound', 'mute_haptic', 'white_mode', 'panzi_mode', 'power_save_mode', 'squad_custom', 'tablet_mode', 'unified_color', 'unified_color_accent'];
+const PREFS_KEYS = ['mute_sound', 'mute_haptic', 'white_mode', 'panzi_mode', 'power_save_mode', 'apple_glass_mode', 'squad_custom', 'tablet_mode', 'unified_color', 'unified_color_accent'];
 const PREFS_COOKIE_NAME = 'biyuan_prefs';
 const PREFS_IDB_NAME = 'biyuan';
 const PREFS_IDB_STORE = 'prefs';
@@ -640,6 +640,13 @@ function applyStoredPrefs() {
   if (psToggle) psToggle.checked = isPS;
   if (isPS) window._psStopHackingLog = true;
 
+  // 蘋果質感模式（Liquid Glass WebGL2 全套特效，預設關閉避免低階手機卡頓）
+  const isAppleGlass = lsGet('apple_glass_mode') === 'true' && !isPS;
+  document.body.classList.toggle('apple-glass-mode', isAppleGlass);
+  const agToggle = document.getElementById('setting-apple-glass');
+  if (agToggle) agToggle.checked = isAppleGlass;
+  if (window.LiquidGlassApp && typeof window.LiquidGlassApp.sync === 'function') window.LiquidGlassApp.sync();
+
   // 顯示自訂客製化（預設關閉：沒有值就是 false）
   const custToggle = document.getElementById('setting-squad-custom');
   if (custToggle) custToggle.checked = squadCustomOn();
@@ -977,6 +984,22 @@ function togglePowerSave(el) {
   setPref('power_save_mode', isPS);
   document.body.classList.toggle('power-save-mode', isPS);
   applyPowerSaveRuntime(isPS);
+  if (window.LiquidGlassApp && typeof window.LiquidGlassApp.sync === 'function') window.LiquidGlassApp.sync();
+}
+
+function toggleAppleGlass(el) {
+  const isOn = el.checked;
+  if (isOn && document.body.classList.contains('power-save-mode')) {
+    setPref('power_save_mode', false);
+    document.body.classList.remove('power-save-mode');
+    const psToggle = document.getElementById('setting-powerSave');
+    if (psToggle) psToggle.checked = false;
+    applyPowerSaveRuntime(false);
+    if (typeof showToast === 'function') showToast('已自動關閉省電模式以啟用蘋果質感', 'info');
+  }
+  setPref('apple_glass_mode', isOn);
+  document.body.classList.toggle('apple-glass-mode', isOn);
+  if (window.LiquidGlassApp && typeof window.LiquidGlassApp.sync === 'function') window.LiquidGlassApp.sync();
 }
 
 // 切換省電模式時，那些「已經在跑」的 JS 動畫也要當場處理，

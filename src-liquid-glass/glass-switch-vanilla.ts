@@ -1,6 +1,5 @@
 // Vanilla DOM adapter for Liquid Glass UI Switch (https://liquidglass.onemorethink.dev/docs/switch).
-// Enhances existing <label class="switch"><input type="checkbox">...</label> in-place while
-// preserving input id, .checked, onchange handlers, and bounding rect for theme transitions.
+// Opt-in via Apple Glass Mode: mounts WebGL2 switches when enabled, cleanly restores lightweight CSS sliders when disabled.
 // MIT — https://github.com/bilalgursen/liquid-glass
 
 import { drawTrack, scaleOptics } from './switch/draw'
@@ -17,7 +16,8 @@ const REFRACTION = 26
 const KNOB_BOUNCE = 0.3
 const FLICK = { speed: 0.11, window: 80 }
 
-const upgraded = new WeakSet<HTMLElement>()
+const activeSwitches = new Map<HTMLElement, () => void>()
+const hookedInputs = new WeakMap<HTMLInputElement, Set<() => void>>()
 
 function isReducedMotion() {
   const w = window as unknown as { sfReduceMotion?: () => boolean }
@@ -28,37 +28,50 @@ function isReducedMotion() {
   )
 }
 
-function hookCheckedProperty(input: HTMLInputElement, onExternalChange: () => void) {
-  const proto = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'checked')
-  if (!proto || !proto.get || !proto.set) return
-  try {
-    Object.defineProperty(input, 'checked', {
-      configurable: true,
-      get() {
-        return proto.get!.call(this)
-      },
-      set(val: boolean) {
-        const prev = proto.get!.call(this)
-        proto.set!.call(this, val)
-        if (prev !== Boolean(val)) onExternalChange()
-      },
-    })
-  } catch {
-    // non-configurable fallback
+function subscribeChecked(input: HTMLInputElement, cb: () => void): () => void {
+  let set = hookedInputs.get(input)
+  if (!set) {
+    set = new Set()
+    hookedInputs.set(input, set)
+    const proto = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'checked')
+    if (proto && proto.get && proto.set) {
+      try {
+        Object.defineProperty(input, 'checked', {
+          configurable: true,
+          get() {
+            return proto.get!.call(this)
+          },
+          set(val: boolean) {
+            const prev = proto.get!.call(this)
+            proto.set!.call(this, val)
+            if (prev !== Boolean(val)) {
+              hookedInputs.get(input)?.forEach((fn) => fn())
+            }
+          },
+        })
+      } catch {
+        // ignore
+      }
+    }
+  }
+  set.add(cb)
+  return () => {
+    set?.delete(cb)
   }
 }
 
 export function upgradeSwitch(label: HTMLElement) {
-  if (upgraded.has(label)) return
+  if (activeSwitches.has(label)) return
   const input = label.querySelector<HTMLInputElement>('input[type="checkbox"]')
   if (!input) return
-  upgraded.add(label)
 
   const unit = HEIGHT_PX / TRACK.h
   const w = TRACK.w * unit
   const h = TRACK.h * unit
   const travel = TRACK.w - KNOB.w - PAD * 2
 
+  const prevWidth = label.style.width
+  const prevHeight = label.style.height
   label.classList.add('lg-switch')
   label.style.width = `${w.toFixed(2)}px`
   label.style.height = `${h.toFixed(2)}px`
@@ -82,6 +95,7 @@ export function upgradeSwitch(label: HTMLElement) {
   let drag: { id: number; startX: number; startPos: number; moved: boolean; trail: { x: number; t: number }[] } | null = null
   let suppressClick = false
   let handle: GlassViewHandle | null = null
+  let disposed = false
 
   const wake = () => handle?.invalidate()
 
@@ -90,13 +104,14 @@ export function upgradeSwitch(label: HTMLElement) {
     wake()
   }
 
-  hookCheckedProperty(input, syncVisualState)
+  const unsubChecked = subscribeChecked(input, syncVisualState)
   input.addEventListener('change', syncVisualState)
   syncVisualState()
 
   getGlassRuntime()
-    .then((runtime) =>
-      runtime.createView(canvas, () => ({
+    .then((runtime) => {
+      if (disposed) return null
+      return runtime.createView(canvas, () => ({
         width: (TRACK.w + MARGIN.x * 2) * unit,
         height: (TRACK.h + MARGIN.top + MARGIN.bottom) * unit,
         unit,
@@ -141,9 +156,14 @@ export function upgradeSwitch(label: HTMLElement) {
             frostEdge: '#e9ebef',
           }
         },
-      })),
-    )
+      }))
+    })
     .then((view) => {
+      if (!view) return
+      if (disposed) {
+        view.dispose()
+        return
+      }
       handle = view
       label.classList.add('lg-switch-ready')
       handle.invalidate()
@@ -154,7 +174,7 @@ export function upgradeSwitch(label: HTMLElement) {
 
   const localX = (e: PointerEvent) => e.clientX - label.getBoundingClientRect().left
 
-  label.addEventListener('pointerdown', (e) => {
+  const onDown = (e: PointerEvent) => {
     if (input.disabled || e.button !== 0 || drag) return
     try {
       label.setPointerCapture(e.pointerId)
@@ -170,9 +190,9 @@ export function upgradeSwitch(label: HTMLElement) {
       trail: [{ x: localX(e), t: e.timeStamp }],
     }
     wake()
-  })
+  }
 
-  label.addEventListener('pointermove', (e) => {
+  const onMove = (e: PointerEvent) => {
     if (!drag || e.pointerId !== drag.id) return
     const lx = localX(e)
     drag.trail.push({ x: lx, t: e.timeStamp })
@@ -182,7 +202,7 @@ export function upgradeSwitch(label: HTMLElement) {
     drag.moved = true
     sim.dragPos = saturate(drag.startPos + dx / (travel * unit))
     wake()
-  })
+  }
 
   const finishPointer = (e: PointerEvent) => {
     if (!drag || e.pointerId !== drag.id) return
@@ -206,9 +226,17 @@ export function upgradeSwitch(label: HTMLElement) {
     const next = !d.moved ? !prev : Math.abs(speed) >= FLICK.speed ? speed > 0 : (sim.dragPos ?? 0) > 0.5
     sim.dragPos = null
     suppressClick = true
+    // Keep a one-shot suppressor even if toggling this switch immediately calls destroy()
+    // (e.g. turning OFF Apple Glass Mode or turning ON Power Save Mode).
+    const eatNextClick = (ev: MouseEvent) => {
+      ev.preventDefault()
+      ev.stopPropagation()
+    }
+    label.addEventListener('click', eatNextClick, { capture: true, once: true })
     setTimeout(() => {
       suppressClick = false
-    }, 0)
+      label.removeEventListener('click', eatNextClick, { capture: true })
+    }, 50)
     if (next !== prev) {
       input.checked = next
       input.dispatchEvent(new Event('change', { bubbles: true }))
@@ -216,20 +244,45 @@ export function upgradeSwitch(label: HTMLElement) {
     wake()
   }
 
+  const onClick = (e: MouseEvent) => {
+    if (suppressClick) {
+      e.preventDefault()
+      e.stopPropagation()
+    }
+  }
+
+  label.addEventListener('pointerdown', onDown)
+  label.addEventListener('pointermove', onMove)
   label.addEventListener('pointerup', finishPointer)
   label.addEventListener('pointercancel', finishPointer)
-  label.addEventListener(
-    'click',
-    (e) => {
-      if (suppressClick) {
-        e.preventDefault()
-        e.stopPropagation()
-      }
-    },
-    true,
-  )
+  label.addEventListener('click', onClick, true)
+
+  const destroy = () => {
+    disposed = true
+    activeSwitches.delete(label)
+    handle?.dispose()
+    handle = null
+    canvas.remove()
+    unsubChecked()
+    input.removeEventListener('change', syncVisualState)
+    label.removeEventListener('pointerdown', onDown)
+    label.removeEventListener('pointermove', onMove)
+    label.removeEventListener('pointerup', finishPointer)
+    label.removeEventListener('pointercancel', finishPointer)
+    label.removeEventListener('click', onClick, true)
+    label.classList.remove('lg-switch', 'lg-switch-ready', 'is-checked')
+    label.style.width = prevWidth
+    label.style.height = prevHeight
+  }
+
+  activeSwitches.set(label, destroy)
 }
 
-export function initLiquidSwitches() {
+export function enableLiquidSwitches() {
   document.querySelectorAll<HTMLElement>('label.switch').forEach(upgradeSwitch)
+}
+
+export function disableLiquidSwitches() {
+  for (const [, destroy] of [...activeSwitches]) destroy()
+  activeSwitches.clear()
 }

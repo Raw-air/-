@@ -1,10 +1,10 @@
 // Atomic shell cache: HTML and JS must always come from the same release.
-const CACHE_NAME = 'biyuan-v158';
-const ASSETS = ['./', './index.html', './style.css?v=195', './phonetic-search.js?v=195', './app.js?v=195', './import.js?v=195',
-  './api.js?v=195', './config.js?v=195', './theme.js?v=195',
-  './carousel.js?v=195', './liquid-glass-nav.js?v=195', './navigation.js?v=195', './motion.css?v=195', './liquid-nav.css?v=195', './liquid-controls.css?v=195', './nav-adapt.css?v=195', './nav-adapt.js?v=195', './folder.css?v=195', './dissolve.js?v=195',
-  './quick-menu.css?v=195', './quick-menu.js?v=195', './boot-screen.css?v=195', './boot-fish.js?v=195', './boot-screen.js?v=195', './tablet.css?v=195', './tablet.js?v=195', './tablet-transform.css?v=195', './tablet-transform.js?v=195', './color-mode.css?v=195', './color-mode.js?v=195', './phone-leave.css?v=195', './phone-leave.js?v=195', './role-claim.js?v=195', './yellow-card.css?v=195', './yellow-card.js?v=195', './leave-all.css?v=195', './leave-all.js?v=195',
-  './vendor/firebase/firebase-app-compat.js?v=195', './vendor/firebase/firebase-auth-compat.js?v=195', './vendor/firebase/firebase-firestore-compat.js?v=195', './firebase-backend.js?v=195', './release-notice.js?v=195', './rollcall-tray.css?v=195', './rollcall-tray.js?v=195', './manifest.json?v=195', './icon-192.png?v=195',
+const CACHE_NAME = 'biyuan-v159';
+const ASSETS = ['./', './index.html', './style.css?v=196', './phonetic-search.js?v=196', './app.js?v=196', './import.js?v=196',
+  './api.js?v=196', './config.js?v=196', './theme.js?v=196',
+  './carousel.js?v=196', './liquid-glass-nav.js?v=196', './navigation.js?v=196', './motion.css?v=196', './liquid-nav.css?v=196', './liquid-controls.css?v=196', './nav-adapt.css?v=196', './nav-adapt.js?v=196', './folder.css?v=196', './dissolve.js?v=196',
+  './quick-menu.css?v=196', './quick-menu.js?v=196', './boot-screen.css?v=196', './boot-fish.js?v=196', './boot-screen.js?v=196', './tablet.css?v=196', './tablet.js?v=196', './tablet-transform.css?v=196', './tablet-transform.js?v=196', './color-mode.css?v=196', './color-mode.js?v=196', './phone-leave.css?v=196', './phone-leave.js?v=196', './role-claim.js?v=196', './yellow-card.css?v=196', './yellow-card.js?v=196', './leave-all.css?v=196', './leave-all.js?v=196',
+  './vendor/firebase/firebase-app-compat.js?v=196', './vendor/firebase/firebase-auth-compat.js?v=196', './vendor/firebase/firebase-firestore-compat.js?v=196', './firebase-backend.js?v=196', './release-notice.js?v=196', './rollcall-tray.css?v=196', './rollcall-tray.js?v=196', './manifest.json?v=196', './icon-192.png?v=196',
   './Lp/ICON/COPY.svg', './Lp/ICON/HOME.svg', './Lp/ICON/NEW.svg', './Lp/ICON/RESET.svg', './Lp/ICON/SETTIN.svg'];
 self.addEventListener('install', event => {
   // cache:'reload' 繞過瀏覽器 HTTP 快取，避免裝新版 SW 時把舊的 index.html 誤存進去

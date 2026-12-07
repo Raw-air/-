@@ -1581,7 +1581,7 @@ export function createMorph(matchWidth: boolean, opening: GlassPopupOpening, fro
     if (next) host.dataset.glassTempo = next
     else delete host.dataset.glassTempo
   }
-  return { setTrigger, setPanel, setTempo }
+  return { setTrigger, setPanel, setTempo, refresh: dirty }
 }
 
 export type GlassPopup = ReturnType<typeof createMorph>

@@ -1,16 +1,17 @@
 // Vanilla DOM adapter for Liquid Glass UI Select (https://liquidglass.onemorethink.dev/docs/select).
-// Progressively enhances every <select> element into a WebGL2 gooey liquid glass trigger + popup
-// while keeping the native <select> synced in DOM so all existing JS (.value, .innerHTML, onchange)
-// continues to work untouched.
+// Opt-in via Apple Glass Mode: upgrades every <select> into a WebGL2 gooey liquid glass dropdown
+// when enabled, and cleanly restores native <select> elements when disabled.
 // MIT — https://github.com/bilalgursen/liquid-glass
 
 import { GLASS_BASE_CSS, POPUP_CSS, createMorph } from './glass-popup-core'
 
-const upgraded = new WeakSet<HTMLSelectElement>()
+const activeSelects = new Map<HTMLSelectElement, () => void>()
+const hookedSelectProps = new WeakMap<HTMLSelectElement, Set<() => void>>()
 let stylesInjected = false
 let activeClose: (() => void) | null = null
+let bodyObserver: MutationObserver | null = null
 
-function injectStyles() {
+export function injectGlassBaseStyles() {
   if (stylesInjected) return
   stylesInjected = true
   const style = document.createElement('style')
@@ -28,31 +29,41 @@ function isPowerSaveOrReduced() {
   )
 }
 
-function hookSelectProperty(select: HTMLSelectElement, prop: 'value' | 'selectedIndex', onChange: () => void) {
-  const desc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, prop)
-  if (!desc || !desc.get || !desc.set) return
-  try {
-    Object.defineProperty(select, prop, {
-      configurable: true,
-      get() {
-        return desc.get!.call(this)
-      },
-      set(val: unknown) {
-        desc.set!.call(this, val)
-        onChange()
-      },
-    })
-  } catch {
-    // ignore
+function subscribeSelectProp(select: HTMLSelectElement, cb: () => void): () => void {
+  let set = hookedSelectProps.get(select)
+  if (!set) {
+    set = new Set()
+    hookedSelectProps.set(select, set)
+    for (const prop of ['value', 'selectedIndex'] as const) {
+      const desc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, prop)
+      if (!desc || !desc.get || !desc.set) continue
+      try {
+        Object.defineProperty(select, prop, {
+          configurable: true,
+          get() {
+            return desc.get!.call(this)
+          },
+          set(val: unknown) {
+            desc.set!.call(this, val)
+            hookedSelectProps.get(select)?.forEach((fn) => fn())
+          },
+        })
+      } catch {
+        // ignore
+      }
+    }
+  }
+  set.add(cb)
+  return () => {
+    set?.delete(cb)
   }
 }
 
 export function upgradeSelect(select: HTMLSelectElement) {
-  if (upgraded.has(select)) return
+  if (activeSelects.has(select)) return
   if (select.multiple || select.size > 1) return
   if (select.dataset.noLiquidSelect === 'true') return
-  upgraded.add(select)
-  injectStyles()
+  injectGlassBaseStyles()
 
   const morph = createMorph(true, 'stretch', 'top')
   morph.setTempo('quick')
@@ -98,7 +109,7 @@ export function upgradeSelect(select: HTMLSelectElement) {
   select.setAttribute('aria-hidden', 'true')
   select.insertAdjacentElement('afterend', wrap)
 
-  let cleanupTrigger = morph.setTrigger(triggerCanvas)
+  const cleanupTrigger = morph.setTrigger(triggerCanvas)
 
   const syncLabel = () => {
     const opt = select.options[select.selectedIndex]
@@ -271,8 +282,7 @@ export function upgradeSelect(select: HTMLSelectElement) {
     list.className = 'lg-select-list'
     list.setAttribute('role', 'listbox')
 
-    const opts = Array.from(select.options)
-    opts.forEach((opt, i) => {
+    Array.from(select.options).forEach((opt, i) => {
       const item = document.createElement('div')
       item.className = 'lg-select-item'
       item.setAttribute('role', 'option')
@@ -330,41 +340,56 @@ export function upgradeSelect(select: HTMLSelectElement) {
     }
   })
 
-  // Keep synced when app JS modifies <select> options or value
-  hookSelectProperty(select, 'value', syncLabel)
-  hookSelectProperty(select, 'selectedIndex', syncLabel)
+  const unsubProps = subscribeSelectProp(select, syncLabel)
   select.addEventListener('change', syncLabel)
 
-  const optObserver = new MutationObserver(() => {
-    syncLabel()
-  })
+  const optObserver = new MutationObserver(() => syncLabel())
   optObserver.observe(select, { childList: true, subtree: true, attributes: true, characterData: true })
 
-  // If the select is removed from DOM (e.g. import modal re-render), clean up
-  const cleanupOnDetach = () => {
-    if (!document.body.contains(select)) {
-      closePopup(true)
-      cleanupTrigger()
-      optObserver.disconnect()
-      wrap.remove()
-    }
+  const destroy = () => {
+    activeSelects.delete(select)
+    closePopup(true)
+    cleanupTrigger()
+    unsubProps()
+    select.removeEventListener('change', syncLabel)
+    optObserver.disconnect()
+    detachObserver.disconnect()
+    wrap.remove()
+    select.classList.remove('lg-select-native')
+    select.removeAttribute('tabindex')
+    select.removeAttribute('aria-hidden')
   }
-  const detachObserver = new MutationObserver(cleanupOnDetach)
+
+  const detachObserver = new MutationObserver(() => {
+    if (!document.body.contains(select)) destroy()
+  })
   if (select.parentElement) {
     detachObserver.observe(select.parentElement, { childList: true })
   }
+
+  activeSelects.set(select, destroy)
 }
 
-export function initLiquidSelects() {
+export function enableLiquidSelects() {
+  injectGlassBaseStyles()
   document.querySelectorAll<HTMLSelectElement>('select').forEach(upgradeSelect)
-  const bodyObserver = new MutationObserver((records) => {
-    for (const r of records) {
-      for (const node of r.addedNodes) {
-        if (!(node instanceof Element)) continue
-        if (node instanceof HTMLSelectElement) upgradeSelect(node)
-        else node.querySelectorAll<HTMLSelectElement>('select').forEach(upgradeSelect)
+  if (!bodyObserver) {
+    bodyObserver = new MutationObserver((records) => {
+      for (const r of records) {
+        for (const node of r.addedNodes) {
+          if (!(node instanceof Element)) continue
+          if (node instanceof HTMLSelectElement) upgradeSelect(node)
+          else node.querySelectorAll<HTMLSelectElement>('select').forEach(upgradeSelect)
+        }
       }
-    }
-  })
-  bodyObserver.observe(document.body, { childList: true, subtree: true })
+    })
+    bodyObserver.observe(document.body, { childList: true, subtree: true })
+  }
+}
+
+export function disableLiquidSelects() {
+  bodyObserver?.disconnect()
+  bodyObserver = null
+  for (const [, destroy] of [...activeSelects]) destroy()
+  activeSelects.clear()
 }
