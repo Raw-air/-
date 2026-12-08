@@ -62,10 +62,21 @@
     rail.querySelector('.tb-date').textContent = `${d.getMonth() + 1} 月 ${d.getDate()} 日 星期${'日一二三四五六'[d.getDay()]}`;
   }
 
-  function apply(on) {
+  const desktopMq = window.matchMedia('(min-width: 1100px) and (hover: hover) and (pointer: fine)');
+  const desktopGlass = () => desktopMq.matches && document.body.classList.contains('apple-glass-mode')
+    && !document.body.classList.contains('power-save-mode');
+  let preferred = false, applied = null;
+
+  // 蘋果質感開啟且是滑鼠寬螢幕時，自動套用側欄多欄版面 (不改使用者的平板模式設定)
+  function apply(pref) {
+    preferred = pref;
+    const desktop = desktopGlass();
+    const on = pref || desktop;
+    root.classList.toggle('lg-desktop', desktop);
     root.classList.toggle('tablet-mode', on);
     const toggle = document.getElementById('setting-tablet');
-    if (toggle) toggle.checked = on;
+    if (toggle) toggle.checked = pref;
+    applied = `${on}/${desktop}`;
     if (on) {
       if (!rail) build();
       rail.hidden = false;
@@ -92,6 +103,14 @@
     else apply(on);
     window.showToast?.(on ? '已開啟平板模式' : '已關閉平板模式', 'success');
   }
+
+  // 蘋果質感開關、省電模式、視窗寬度改變時重新判斷
+  function resync() {
+    const desktop = desktopGlass();
+    if (applied !== `${preferred || desktop}/${desktop}`) apply(preferred);
+  }
+  new MutationObserver(resync).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  desktopMq.addEventListener?.('change', resync);
 
   window.toggleTabletMode = (el) => setTabletMode(el.checked, true);
   window.addEventListener('app:navigate', syncActive);

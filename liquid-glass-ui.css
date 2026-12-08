@@ -1,0 +1,115 @@
+/* 蘋果質感模式：玻璃材質、彈窗/提示/輸入框動作、電腦版版面。全部限定 body.apple-glass-mode。
+   效能原則：backdrop-filter 只給「浮在內容上」的少數幾層，清單項目用半透明底 + 亮邊假裝玻璃。 */
+
+.lgm-glow { position: fixed; display: none; overflow: hidden; pointer-events: none; z-index: 10080; }
+.lgm-glow > i {
+  position: absolute; border-radius: 50%; opacity: 0;
+  background: radial-gradient(closest-side, rgba(255,255,255,.2), rgba(255,255,255,0));
+}
+body.light-mode .lgm-glow > i { background: radial-gradient(closest-side, rgba(255,255,255,.55), rgba(255,255,255,0)); }
+
+body.apple-glass-mode {
+  --lg-fill: linear-gradient(180deg, rgba(255,255,255,.085), rgba(255,255,255,.04));
+  --lg-line: rgba(255,255,255,.1);
+  --lg-edge: inset 0 1px 0 rgba(255,255,255,.14), 0 10px 26px rgba(0,0,0,.2);
+  --lg-float: rgba(30,30,38,.62);
+}
+body.apple-glass-mode.light-mode {
+  --lg-fill: linear-gradient(180deg, rgba(255,255,255,.92), rgba(255,255,255,.72));
+  --lg-line: rgba(255,255,255,.9);
+  --lg-edge: inset 0 1px 0 #fff, 0 10px 26px rgba(15,23,42,.08);
+  --lg-float: rgba(255,255,255,.66);
+}
+/* 底下墊一層固定的彩色光暈，半透明的面板才有東西可以透 (靜態漸層，不耗效能) */
+body.apple-glass-mode::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60vmax 44vmax at 8% -6%, rgba(99,102,241,.2), transparent 70%),
+    radial-gradient(52vmax 40vmax at 104% 38%, rgba(14,165,233,.13), transparent 70%),
+    radial-gradient(50vmax 40vmax at 30% 112%, rgba(168,85,247,.14), transparent 70%);
+}
+
+/* 按壓一律交給 liquid-motion.js 的彈簧，關掉原本的 :active 縮小，避免兩套打架 */
+body.apple-glass-mode :is(.sq-card, .sqd-card, .student-row, .empty-bed-action, .action-btn, .modal-card .modal-btn,
+  .nav-arrow, .date-pill, .back-btn, .stepper-btn, .yc-chip, .cal-cell, .qm-item, .dev-card-header):active { transform: none; }
+
+body.apple-glass-mode :is(.student-row, .empty-bed-action, .sqd-card, .big-stat, .sm-stat, .rc-stat, .dev-card, .settings-card, .repair-record-card) {
+  background-image: var(--lg-fill);
+  border-color: var(--lg-line);
+  box-shadow: var(--lg-edge);
+}
+body.apple-glass-mode .student-row { border-radius: 22px; }
+body.apple-glass-mode :is(.empty-bed-action, .dev-card, .repair-record-card) { border-radius: 24px; }
+body.apple-glass-mode :is(.big-stat, .sqd-card) { border-radius: 24px; }
+body.apple-glass-mode :is(.sm-stat, .rc-stat) { border-radius: 18px; }
+body.apple-glass-mode :is(.status-badge, .date-pill, .back-btn, .yc-chip, .imp-tag) { border-radius: 9999px; }
+body.apple-glass-mode .nav-arrow { border-radius: 50%; }
+body.apple-glass-mode .cal-cell { border-radius: 14px; }
+
+body.apple-glass-mode .rc-header {
+  background: var(--lg-float);
+  backdrop-filter: blur(18px) saturate(1.5);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+}
+
+/* ── 開關列、核取方塊 ── */
+body.apple-glass-mode input[type="checkbox"]:not(.switch input):checked { animation: lgPop .5s cubic-bezier(.3,1.7,.4,1); }
+@keyframes lgPop { from { scale: .6; } to { scale: 1; } }
+
+/* ── 輸入框：聚焦時微微鼓起 ── */
+body.apple-glass-mode :is(.styled-input, .search-input, .rm-search-input, .dev-input, .stepper-input, textarea) {
+  border-radius: 20px;
+  transition: scale .5s cubic-bezier(.22,1.5,.36,1), border-color .2s ease, box-shadow .25s ease;
+}
+body.apple-glass-mode :is(.styled-input, .search-input, .rm-search-input, textarea):focus { scale: 1.012; }
+
+/* ── 提示：從上方彈出、離開時糊掉 ── */
+body.apple-glass-mode .toast {
+  background-color: var(--lg-float);
+  border: 1px solid var(--lg-line);
+  scale: .8; filter: blur(8px);
+  transition: opacity .2s ease-out, filter .25s ease-out,
+    transform .6s linear(0,.094,.303,.54,.752,.914,1.02,1.076,1.094,1.089,1.07,1.048,1.027,1.011,1,.993,.991,.991,.993,.995,1),
+    scale .6s linear(0,.094,.303,.54,.752,.914,1.02,1.076,1.094,1.089,1.07,1.048,1.027,1.011,1,.993,.991,.991,.993,.995,1) !important;
+}
+body.apple-glass-mode .toast.visible { scale: 1; filter: none; }
+body.apple-glass-mode.light-mode .toast { color: #17171a; }
+
+/* ── 歷史明細、下拉面板展開 ── */
+body.apple-glass-mode .date-picker-panel { transform-origin: top right; animation: lgGrow .6s cubic-bezier(.22,1.4,.36,1) backwards; }
+@keyframes lgGrow { from { opacity: 0; scale: .7; filter: blur(6px); } to { opacity: 1; scale: 1; filter: blur(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  body.apple-glass-mode :is(.toast, .date-picker-panel, .styled-input, input) { animation: none !important; scale: 1 !important; filter: none !important; }
+}
+
+/* ═══════════ 電腦版 (滑鼠 + 寬螢幕)：浮動玻璃側欄 + 沿用平板模式的多欄版面 ═══════════ */
+html.lg-desktop body.apple-glass-mode { --tb-rail: 288px; }
+html.lg-desktop body.apple-glass-mode .tb-rail {
+  inset: 14px auto 14px 14px;
+  width: 260px;
+  border-radius: 30px;
+  border: 1px solid var(--lg-line);
+  background: var(--lg-float);
+  backdrop-filter: blur(24px) saturate(1.6);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 24px 60px rgba(0,0,0,.3);
+}
+html.lg-desktop body.apple-glass-mode .tb-rail :is(.tb-clock, .tb-nav button, .tb-tools button) { border-radius: 20px; }
+html.lg-desktop body.apple-glass-mode .tb-rail .tb-foot { display: none; }
+html.lg-desktop body.apple-glass-mode .modal-card { max-width: max(440px, min(580px, 44vw)); }
+html.lg-desktop body.apple-glass-mode :is(.empty-bed-action, .sq-card, .student-row, .sqd-card, .nav-arrow) { cursor: pointer; }
+html.lg-desktop body.apple-glass-mode .student-row.empty-bed { cursor: default; }
+/* 窄版型的表單頁在電腦上置中成一張大玻璃卡 */
+html.lg-desktop body.apple-glass-mode :is(#page-repair-form, #page-feedback-form).active {
+  max-width: 720px; margin: 24px auto; border-radius: 34px;
+  background: var(--lg-fill); border: 1px solid var(--lg-line); box-shadow: var(--lg-edge);
+}
+/* 清單型頁面自動分欄 */
+html.lg-desktop body.apple-glass-mode :is(#repair-review-list, #feedback-review-list, #summary-detail-content) {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; align-items: start;
+}
+
+body.apple-glass-mode { isolation: isolate; }
+
+html.lg-desktop body.apple-glass-mode [data-glass-host] { position: relative !important; }
