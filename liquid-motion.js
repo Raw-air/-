@@ -34,7 +34,7 @@
   // ── 可互動元素 ──
   const PRESSABLE = [
     'button', '[role="button"]', '.action-btn', '.modal-btn', '.nav-arrow', '.stepper-btn',
-    '.back-btn', '.date-pill', '.sq-card', '.empty-bed-action', '.qm-item', '.lg-select-item',
+    '.back-btn', '.date-pill', '.sq-card', '.empty-bed-action', '.duty-roster-widget', '.duty-manual-widget', '.qm-item', '.lg-select-item',
   ].join(',');
   // 這些自己有一套動畫 (WebGL 導覽鏡片、液態按鈕、開關、資料夾輪播、長按選取盤)，不重複疊
   const OWNED_SEL = ['.nav-item', '#qm-toggle', '[data-glass-host]', '.lg-select-trigger', '.switch', '.sf-folder', '[data-lg-skip]', '#boot-screen'].join(',');
@@ -205,11 +205,83 @@
     if (!active() || still() || !sweep?.sweepPage) return false;
     try {
       return sweep.sweepPage({
-        ...sweep.sweepFrom(button, 'center'), work, change,
+        ...sweep.sweepFrom(button, 'center'), work, change, tune: { gather: 700 },
         colors: ['#009646', '#35ba00', '#8ceb5a', '#c4ff78'],
       });
     } catch (err) { console.error(err); return false; }
   };
+
+  // ── 液體彈窗：漢堡選單與所有彈窗都從「按下去的那顆」長出來、收回去 ──
+  // 只動 transform / opacity，整段交給合成器，主執行緒忙也不掉幀
+  const spring2ease = (w, z, seconds) => {
+    const s = { x: 0, v: 0, to: 1, k: [w, z] }, pts = [0];
+    for (let i = 1; i <= 40; i++) { step(s, seconds / 40); pts.push(+s.x.toFixed(4)); }
+    pts[40] = 1;
+    return `linear(${pts.join(',')})`;
+  };
+  const linearOK = !!window.CSS?.supports?.('transition-timing-function', 'linear(0, 1)');
+  const OPEN = linearOK ? spring2ease(14, 0.72, 0.6) : 'cubic-bezier(.22,1.15,.36,1)';
+  const CLOSE = 'cubic-bezier(.4,0,.2,1)';
+  let origin = null;
+  addEventListener('pointerdown', (e) => {
+    const el = e.target instanceof Element && e.target.closest('button, [onclick], [role="button"]');
+    if (el && !el.closest('.modal-card, .qm-panel, .modal-overlay')) origin = { rect: el.getBoundingClientRect(), at: performance.now() };
+  }, { passive: true, capture: true });
+
+  const opened = new WeakMap(); // 面板 → { open, from }
+  const popups = new Set();
+  function morph(panel, open) {
+    const prev = opened.get(panel);
+    if ((prev?.open ?? false) === open) return;
+    const from = open ? (origin && performance.now() - origin.at < 4000 ? origin.rect : null) : prev?.from ?? null;
+    opened.set(panel, { open, from });
+    // 彈窗開著時，後面一直重畫的條紋背景先停格 (量到的卡頓主因)
+    if (open) popups.add(panel); else popups.delete(panel);
+    document.querySelectorAll('.home-anim-bg').forEach((bg) => bg.classList.toggle('lg-paused', popups.size > 0));
+    if (!active() || still() || !panel.animate) return;
+    panel.getAnimations().forEach((a) => a.cancel());
+    const to = panel.getBoundingClientRect();
+    if (!to.width || !to.height) return;
+    let small = 'scale(.8)';
+    if (from) {
+      const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+      const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+      const sx = Math.max(0.12, Math.min(1, from.width / to.width));
+      const sy = Math.max(0.08, Math.min(1, from.height / to.height));
+      small = `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
+    }
+    const round = getComputedStyle(panel).borderRadius;
+    const closed = { transform: small, borderRadius: '50px', opacity: 0, visibility: 'visible' };
+    const full = { transform: 'none', borderRadius: round, opacity: 1, visibility: 'visible' };
+    if (open) {
+      panel.animate([closed, { opacity: 1, offset: 0.18 }, full], { duration: 600, easing: OPEN });
+      for (const child of panel.children) child.animate([{ opacity: 0 }, { opacity: 0, offset: 0.25 }, { opacity: 1 }], { duration: 360, easing: 'ease-out' });
+    } else {
+      panel.animate([full, { opacity: 0.9, offset: 0.55 }, closed], { duration: 340, easing: CLOSE, fill: 'forwards' })
+        .finished.then((a) => a.cancel(), () => {});
+      for (const child of panel.children) child.animate([{ opacity: 1 }, { opacity: 0, offset: 0.45 }, { opacity: 0 }], { duration: 340, fill: 'forwards' })
+        .finished.then((a) => a.cancel(), () => {});
+    }
+  }
+  const popupObserver = new MutationObserver((records) => {
+    for (const { target } of records) {
+      if (target.id === 'qm-panel') morph(target, target.classList.contains('open'));
+      else if (target.classList.contains('modal-overlay')) {
+        const card = target.querySelector('.modal-card');
+        if (card) morph(card, target.classList.contains('visible') || target.classList.contains('show'));
+      }
+    }
+  });
+  const watchPopup = (el) => popupObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
+  document.querySelectorAll('.modal-overlay').forEach(watchPopup);
+  new MutationObserver((records) => {
+    for (const r of records) for (const n of r.addedNodes) {
+      if (!(n instanceof Element)) continue;
+      if (n.id === 'qm-panel' || n.classList.contains('modal-overlay')) watchPopup(n);
+    }
+  }).observe(body, { childList: true });
+  const qm = document.getElementById('qm-panel');
+  if (qm) watchPopup(qm);
 
   function clear() {
     held = null;

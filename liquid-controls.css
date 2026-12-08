@@ -453,7 +453,7 @@ body.apple-glass-mode .modal-overlay {
   background: rgba(0, 0, 0, 0.36);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  transition: opacity 0.2s ease-out, visibility 0.2s ease-out;
+  transition: opacity 0.34s ease, visibility 0.34s;
 }
 
 body.apple-glass-mode.light-mode .modal-overlay {
@@ -468,12 +468,8 @@ body.apple-glass-mode .modal-overlay .modal-card {
   -webkit-backdrop-filter: blur(28px) saturate(185%) !important;
   border: 1px solid rgba(255, 255, 255, 0.16) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 28px 70px rgba(0, 0, 0, 0.36);
-  scale: 0.92;
-  opacity: 0;
-  transform: none !important;
-  transition:
-    opacity 0.15s cubic-bezier(0.23, 1, 0.32, 1),
-    scale 0.15s cubic-bezier(0.23, 1, 0.32, 1);
+  transform: none;
+  transition: none;
 }
 
 body.apple-glass-mode.light-mode .modal-overlay .modal-card {
@@ -484,12 +480,7 @@ body.apple-glass-mode.light-mode .modal-overlay .modal-card {
 
 body.apple-glass-mode .modal-overlay.visible .modal-card,
 body.apple-glass-mode .modal-overlay.show .modal-card {
-  scale: 1;
-  opacity: 1;
-  /* Exact Liquid Glass GlassDialog spring (omega 16, zeta 0.6, 600ms) */
-  transition:
-    opacity 0.2s ease-out,
-    scale 0.6s linear(0, 0.094, 0.303, 0.54, 0.752, 0.914, 1.02, 1.076, 1.094, 1.089, 1.07, 1.048, 1.027, 1.011, 1, 0.993, 0.991, 0.991, 0.993, 0.995, 1);
+  transform: none;
 }
 
 body.apple-glass-mode .modal-card .modal-actions {
@@ -601,3 +592,32 @@ body.apple-glass-mode #toast {
 .lgm-glow > i { position: absolute; border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, rgba(255,255,255,.2), rgba(255,255,255,0)); }
 body.light-mode .lgm-glow > i { background: radial-gradient(closest-side, rgba(255,255,255,.55), rgba(255,255,255,0)); }
 body.apple-glass-mode :is(.sq-card, .empty-bed-action, .action-btn, .modal-card .modal-btn, .nav-arrow, .date-pill, .back-btn, .stepper-btn, .qm-item):active { transform: none; }
+
+/* ── 液體彈窗：展開/收回在 liquid-motion.js。動畫中的面板不做背景模糊 (卡頓主因)，改用較實的底色 ── */
+body.apple-glass-mode .modal-overlay { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+body.apple-glass-mode .modal-overlay .modal-card { background: rgba(28,28,36,.97) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+body.apple-glass-mode.light-mode .modal-overlay .modal-card { background: rgba(255,255,255,.97) !important; }
+body.apple-glass-mode #changelog-modal .modal-card { transform: none; opacity: 1; transition: none; }
+body.apple-glass-mode .qm-panel, body.apple-glass-mode .qm-panel.open {
+  transform: none; filter: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+  background: rgba(32,32,42,.97);
+  transition: opacity 0s linear .34s, visibility 0s .34s;
+}
+body.apple-glass-mode .qm-panel.open { transition: none; }
+body.apple-glass-mode.light-mode .qm-panel { background: rgba(255,255,255,.97); }
+body.apple-glass-mode .qm-item { transition: background .15s; opacity: 1; transform: none; }
+body.apple-glass-mode .qm-toggle:active { transform: none; }
+
+/* ── 確認回報完成：實心綠 ── */
+body.apple-glass-mode .rc-confirm-action.done, body.apple-glass-mode .rc-confirm-action.done:disabled {
+  background: #16a34a !important; border-color: #22c55e !important; color: #fff !important; opacity: 1 !important;
+  box-shadow: 0 8px 24px rgba(34,197,94,.4) !important;
+}
+
+/* ── 值星鈕：不透明底 ── */
+body.apple-glass-mode .duty-roster-widget, body.apple-glass-mode .duty-roster-widget:hover {
+  background: #2b2113; backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+body.apple-glass-mode.light-mode .duty-roster-widget, body.apple-glass-mode.light-mode .duty-roster-widget:hover { background: #fdf0d8; }
+body.apple-glass-mode :is(.duty-roster-widget, .duty-manual-widget):is(:hover, :active) { transform: none; }
+.home-anim-bg.lg-paused, .home-anim-bg.lg-paused::before, .home-anim-bg.lg-paused::after { animation-play-state: paused !important; }

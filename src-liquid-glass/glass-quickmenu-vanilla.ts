@@ -10,7 +10,7 @@ let cleanup: (() => void) | null = null
 export function enableGlassQuickMenu() {
   if (cleanup) return
   const toggle = document.getElementById('qm-toggle')
-  const panel = document.getElementById('qm-panel')
+  const panel = document.getElementById('qm-panel-gooey-off') /* 停用：改由 liquid-motion.js 做合成器動畫 */
   if (!toggle || !panel) return
 
   const morph = createMorph(false, 'stretch', 'top')
