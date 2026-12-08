@@ -2277,6 +2277,7 @@ function updateRollCallStats(skipAnimation = false) {
   animateNumber(document.getElementById('rc-stat-absent'), a, skipAnimation);
 
   const confirmBtn = document.getElementById('rc-confirm-btn');
+  if (state.confirmPending) return;
   if (isTodayAttendanceDate(state.currentDate)) {
     confirmBtn.style.display = 'flex';
     const isConfirmed = confirmedSquadsToday().includes(state.currentSquad);
@@ -2335,6 +2336,7 @@ async function toggleSquadConfirm() {
   const apply = () => {
     if (applied) return;
     applied = true;
+    state.confirmPending = false;
     state.confirmedSquads = targetSquads;
     state.confirmedDate = today;
     state.config['confirm_' + today] = targetSquads.join(',');
@@ -2342,24 +2344,20 @@ async function toggleSquadConfirm() {
     updateRollCallStats();
   };
 
-  // 蘋果質感模式：動畫優先。按下立刻變綠並播引力波，儲存在背景跑，失敗才退回
-  const eager = !isCurrentlyConfirmed && document.body.classList.contains('apple-glass-mode');
-  const before = { list: state.confirmedSquads, date: state.confirmedDate, cfg: state.config['confirm_' + today] };
-  if (eager) {
-    apply();
-    btn.disabled = true;
-    window.lgSweep?.(btn, Promise.resolve(), () => {});
+  // 蘋果質感模式：按下顯示「上傳中」，存成功後引力波衝出來的同時才變綠 (取消回報不播)
+  let swept = false;
+  if (!isCurrentlyConfirmed && document.body.classList.contains('apple-glass-mode')) {
+    document.getElementById('rc-confirm-text').textContent = '上傳中...';
+    state.confirmPending = true; // 即時同步可能比波早到，期間不准別人先把按鈕塗綠
+    swept = !!window.lgSweep?.(btn, save, apply);
+    if (!swept) state.confirmPending = false;
   }
 
   try {
     await save;
     // 如果沒有拋出錯誤，代表網路更新成功！
-    if (eager) {
-      state.confirmedSquads = targetSquads; // 換成伺服器合併後的清單 (別隊同時回報的也算進來)
-      state.config['confirm_' + today] = targetSquads.join(',');
-      btn.disabled = false;
-      updateRollCallStats();
-    } else apply();
+    if (swept) setTimeout(apply, 5000); // 波被打斷時的保險
+    else apply();
     showToast(isCurrentlyConfirmed ? '已取消回報' : '<svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> 點名回報成功！已即時同步至總表', 'success');
 
     // 確認點名後永遠播放 Do-Mi-Sol 三連音
@@ -2369,11 +2367,7 @@ async function toggleSquadConfirm() {
   } catch (e) {
     console.error('儲存確認狀態失敗', e);
     showToast('信號不穩定，回報失敗，請重試', 'error');
-    if (eager) {
-      state.confirmedSquads = before.list;
-      state.confirmedDate = before.date;
-      state.config['confirm_' + today] = before.cfg;
-    }
+    state.confirmPending = false;
     btn.disabled = false;
     updateRollCallStats();
   }

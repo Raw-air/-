@@ -211,7 +211,7 @@
     } catch (err) { console.error(err); return false; }
   };
 
-  // ── 液體彈窗：漢堡選單與所有彈窗都從「按下去的那顆」長出來、收回去 ──
+  // ── 液體彈窗：所有彈窗都從「按下去的那顆」長出來、收回去 ──
   // 只動 transform / opacity，整段交給合成器，主執行緒忙也不掉幀
   const spring2ease = (w, z, seconds) => {
     const s = { x: 0, v: 0, to: 1, k: [w, z] }, pts = [0];
@@ -229,15 +229,18 @@
   }, { passive: true, capture: true });
 
   const opened = new WeakMap(); // 面板 → { open, from }
+  // 彈窗開著時，後面一直重畫的條紋背景先停格 (量到的卡頓主因)
   const popups = new Set();
+  function pauseBg(panel, open) {
+    if (open) popups.add(panel); else popups.delete(panel);
+    document.querySelectorAll('.home-anim-bg').forEach((bg) => bg.classList.toggle('lg-paused', popups.size > 0));
+  }
   function morph(panel, open) {
     const prev = opened.get(panel);
     if ((prev?.open ?? false) === open) return;
     const from = open ? (origin && performance.now() - origin.at < 4000 ? origin.rect : null) : prev?.from ?? null;
     opened.set(panel, { open, from });
-    // 彈窗開著時，後面一直重畫的條紋背景先停格 (量到的卡頓主因)
-    if (open) popups.add(panel); else popups.delete(panel);
-    document.querySelectorAll('.home-anim-bg').forEach((bg) => bg.classList.toggle('lg-paused', popups.size > 0));
+    pauseBg(panel, open);
     if (!active() || still() || !panel.animate) return;
     panel.getAnimations().forEach((a) => a.cancel());
     const to = panel.getBoundingClientRect();
@@ -265,7 +268,7 @@
   }
   const popupObserver = new MutationObserver((records) => {
     for (const { target } of records) {
-      if (target.id === 'qm-panel') morph(target, target.classList.contains('open'));
+      if (target.id === 'qm-panel') pauseBg(target, target.classList.contains('open')); // 展開動畫由原本的液態玻璃做
       else if (target.classList.contains('modal-overlay')) {
         const card = target.querySelector('.modal-card');
         if (card) morph(card, target.classList.contains('visible') || target.classList.contains('show'));

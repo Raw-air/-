@@ -110,9 +110,17 @@
     }
   }
 
+  // 蘋果質感模式的液態選單/彈窗展開、收回期間不量：elementsFromPoint 會強制重排版，是掉幀主因；停穩後補量
+  let busyAt=0,after=0;
+  const popupBusy=()=>{
+    if(!document.body.classList.contains('apple-glass-mode'))return false;
+    if(document.querySelector('.qm-panel.open,.modal-overlay.visible'))busyAt=performance.now();
+    return busyAt>0&&performance.now()-busyAt<700;
+  };
   function measure(){
     pending=false;lastRun=performance.now();
     if(document.hidden)return;
+    if(popupBusy()){clearTimeout(after);after=setTimeout(schedule,750);return;}
     for(const t of TARGETS)for(const el of document.querySelectorAll(t.sel)){
       if(!el.offsetParent&&getComputedStyle(el).position!=='fixed')continue; // 不在目前頁面
       measureEl(el,t);
