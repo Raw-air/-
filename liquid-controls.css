@@ -595,3 +595,9 @@ body.apple-glass-mode #toast {
     scale: 1 !important;
   }
 }
+
+/* ── 按鈕按壓光 (liquid-motion.js)；原本的 :active 縮小關掉，交給彈簧 ── */
+.lgm-glow { position: fixed; display: none; overflow: hidden; pointer-events: none; z-index: 10080; }
+.lgm-glow > i { position: absolute; border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, rgba(255,255,255,.2), rgba(255,255,255,0)); }
+body.light-mode .lgm-glow > i { background: radial-gradient(closest-side, rgba(255,255,255,.55), rgba(255,255,255,0)); }
+body.apple-glass-mode :is(.sq-card, .empty-bed-action, .action-btn, .modal-card .modal-btn, .nav-arrow, .date-pill, .back-btn, .stepper-btn, .qm-item):active { transform: none; }

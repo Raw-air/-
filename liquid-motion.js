@@ -1,5 +1,5 @@
 // 蘋果質感模式的互動動畫層：全站事件委派 + 單一 rAF 彈簧，沒東西在動就完全停止。
-// 只寫 scale / translate / opacity (合成器屬性)，不重排版面、不另開 WebGL。
+// 只動按鈕；只寫 scale / translate / opacity (合成器屬性)，不重排版面。
 // 彈簧公式與數值移植自 Liquid Glass UI (MIT, Copyright (c) 2026 Bilal Abdullah Gürşen)。
 (function () {
   const body = document.body;
@@ -31,24 +31,10 @@
   const spring = (x, k) => ({ x, v: 0, to: x, k });
   const rubber = (o, limit) => Math.sign(o) * limit * (1 - 1 / (Math.abs(o) * 0.55 / limit + 1));
 
-  // 把彈簧烘成 CSS linear()，給進場與彈出這種「發射後不管」的動畫用 (交給合成器跑)
-  function bake(w, z, seconds) {
-    const s = { x: 0, v: 0, to: 1, k: [w, z] }, pts = [0];
-    for (let i = 1; i <= 30; i++) { step(s, seconds / 30); pts.push(+s.x.toFixed(3)); }
-    pts[pts.length - 1] = 1;
-    return `linear(${pts.join(',')})`;
-  }
-  const linearOK = window.CSS?.supports?.('transition-timing-function', 'linear(0, 1)');
-  const EASE_RISE = linearOK ? bake(16, 0.72, 0.62) : 'cubic-bezier(.22,1.2,.36,1)';
-  const EASE_POP = linearOK ? bake(17, 0.42, 0.7) : 'cubic-bezier(.3,1.6,.4,1)';
-
   // ── 可互動元素 ──
   const PRESSABLE = [
-    'button', '[role="button"]', '[onclick]', 'a[href]',
-    '.sq-card', '.sqd-card', '.student-row', '.empty-bed-action', '.dev-card-header',
-    '.action-btn', '.modal-btn', '.nav-arrow', '.date-pill', '.stepper-btn',
-    '.cal-cell.has-data', '.yc-chip', '.summary-stat-link', '.rc-stat', '.sm-stat', '.big-stat',
-    '.repair-record-card', '.summary-detail-row', '.rt-row', '.qm-item', '.lg-select-item',
+    'button', '[role="button"]', '.action-btn', '.modal-btn', '.nav-arrow', '.stepper-btn',
+    '.back-btn', '.date-pill', '.sq-card', '.empty-bed-action', '.qm-item', '.lg-select-item',
   ].join(',');
   // 這些自己有一套動畫 (WebGL 導覽鏡片、液態按鈕、開關、資料夾輪播、長按選取盤)，不重複疊
   const OWNED_SEL = ['.nav-item', '#qm-toggle', '[data-glass-host]', '.lg-select-trigger', '.switch', '.sf-folder', '[data-lg-skip]', '#boot-screen'].join(',');
@@ -184,9 +170,6 @@
     // 快點一下也要看得到回彈
     if (e?.type === 'pointerup' && s.sx.x < 1.01) s.sx.v += 0.35;
     dim(); aim(s);
-    if (e?.type === 'pointerup' && s.el.classList.contains('student-row')) {
-      requestAnimationFrame(() => pop(s.el.querySelector('.status-badge'), 0.7));
-    }
   }
   function onOver(e) {
     if (!active() || e.pointerType !== 'mouse' || still()) return;
@@ -210,74 +193,31 @@
   addEventListener('pointerout', onOut, { passive: true });
   addEventListener('scroll', dim, { passive: true, capture: true });
 
-  // ── 彈一下 (狀態 / 數字改變) ──
-  function pop(el, from = 0.82) {
-    if (!el || !active() || still() || !el.animate) return;
-    el.animate([{ scale: from }, { scale: 1 }], { duration: 700, easing: EASE_POP });
+  // ── 回報成功的引力波 (原版 Sweep，vendor/sweep)。開了蘋果質感才下載 ──
+  let sweep = null;
+  function loadSweep() {
+    if (sweep || !active()) return;
+    sweep = {};
+    import('./vendor/sweep/glass-sweep.js').then((mod) => { sweep = mod; }, () => { sweep = null; });
   }
-
-  // ── 進場：一塊一塊浮上來。只動畫面內前 18 個，其他直接顯示 ──
-  const BLOCKS = [
-    '.page-title', '.section-label', '.sq-card', '.empty-bed-action', '.settings-card', '.big-stat', '.sm-stat',
-    '.sqd-card', '.student-row', '.room-divider', '.repair-record-card', '.summary-detail-row', '.dev-card',
-    '.form-group', '.rc-stat', '.cal-nav', '.calendar-grid', '.yc-chip', '.yc-slip', '.rt-row', '.qm-item',
-  ].join(',');
-  function rise(container) {
-    if (!container || !active() || still() || !container.animate) return;
-    if (root.classList.contains('vt-active')) return;
-    let n = 0;
-    for (const el of container.querySelectorAll(BLOCKS)) {
-      if (n >= 18) break;
-      if (el.closest('#page-student-files')) continue;
-      const r = el.getBoundingClientRect();
-      if (!r.height || r.bottom < 0 || r.top > innerHeight) continue;
-      el.animate(
-        [{ opacity: 0, translate: '0 22px', scale: 0.95 }, { opacity: 1, translate: '0 0', scale: 1 }],
-        { duration: 620, delay: n * 28, easing: EASE_RISE, fill: 'backwards' },
-      );
-      n++;
-    }
-  }
-
-  addEventListener('app:navigate', () => requestAnimationFrame(() => rise(document.querySelector('.page.active'))));
-
-  // 動態產生的清單、月曆、彈窗內容、展開的區塊
-  const LISTS = ['calendar-grid', 'hist-detail', 'summary-detail-content', 'squad-detail', 'student-list', 'leave-records', 'repair-list', 'feedback-list'];
-  const NUMBERS = '.rc-stat b, .sm-stat b, .big-stat-value, .date-pill';
-  const seen = new WeakMap();
-  const mo = new MutationObserver((records) => {
-    if (!active()) return;
-    const pops = new Set(), rises = new Set();
-    for (const r of records) {
-      const el = r.target instanceof Element ? r.target : r.target.parentElement;
-      if (!el) continue;
-      if (r.type === 'childList' || r.type === 'characterData') {
-        const num = el.closest(NUMBERS);
-        if (num) { pops.add(num); continue; }
-        if (r.type === 'childList' && r.addedNodes.length > 1
-          && LISTS.some((k) => el.id.includes(k) || el.classList.contains(k))) rises.add(el);
-      }
-    }
-    for (const el of pops) {
-      if (el.closest('.page.active') && seen.get(el) !== el.textContent) pop(el);
-      seen.set(el, el.textContent);
-    }
-    for (const el of rises) {
-      // 背景同步重畫不重播進場，只有 1.5 秒以上沒畫過才算「新打開」
-      const t = performance.now();
-      if (t - (seen.get(el)?.t || 0) > 1500) rise(el);
-      seen.set(el, { t });
-    }
-  });
-  const watch = () => document.querySelectorAll('.page').forEach((p) => mo.observe(p, { childList: true, subtree: true, characterData: true }));
+  // 回傳 false 代表這台播不了 (沒開、舊瀏覽器、減少動態)，呼叫端自己更新畫面
+  window.lgSweep = (button, work, change) => {
+    if (!active() || still() || !sweep?.sweepPage) return false;
+    try {
+      return sweep.sweepPage({
+        ...sweep.sweepFrom(button, 'center'), work, change,
+        colors: ['#009646', '#35ba00', '#8ceb5a', '#c4ff78'],
+      });
+    } catch (err) { console.error(err); return false; }
+  };
 
   function clear() {
     held = null;
     for (const s of [...live.values()]) release(s);
     if (glow) glow.style.display = 'none';
   }
-  new MutationObserver(() => { if (!active()) clear(); }).observe(body, { attributes: true, attributeFilter: ['class'] });
-  watch();
+  new MutationObserver(() => { if (!active()) clear(); else loadSweep(); }).observe(body, { attributes: true, attributeFilter: ['class'] });
+  loadSweep();
 
-  window.lgMotion = { pop, rise, busy: () => !!raf, count: () => live.size };
+  window.lgMotion = { busy: () => !!raf, sweepReady: () => !!sweep?.sweepPage };
 })();

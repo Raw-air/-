@@ -2318,7 +2318,7 @@ async function toggleSquadConfirm() {
 
   // 回報鍵一律用 ISO 日期 (confirm_2026-09-12)，不再用沒年份的舊式欄名
   const today = localTodayISO();
-  try {
+  const save = (async () => {
     // 儲存到 Notion (系統全域共用)，需等候完成才改變本地狀態。
     // 新後端只加/減自己這隊，不會蓋掉別隊同時按的回報；舊後端沒有 /api/confirm 才退回整串寫入
     try {
@@ -2328,12 +2328,28 @@ async function toggleSquadConfirm() {
       if (err && err.status === 404) await window._api.setConfig({ ['confirm_' + today]: targetSquads.join(',') });
       else throw err;
     }
+  })();
 
-    // 如果沒有拋出錯誤，代表網路更新成功！
+  // 只有儲存成功後才會呼叫；引力波與備援可能各叫一次，所以只做一次
+  let applied = false;
+  const apply = () => {
+    if (applied) return;
+    applied = true;
     state.confirmedSquads = targetSquads;
     state.confirmedDate = today;
     state.config['confirm_' + today] = targetSquads.join(',');
+    btn.disabled = false;
+    updateRollCallStats();
+  };
 
+  // 蘋果質感模式：確認回報時畫面往按鈕聚攏，成功後一圈波掃過 (取消回報不播)
+  const swept = !isCurrentlyConfirmed && !!window.lgSweep?.(btn, save, apply);
+
+  try {
+    await save;
+    // 如果沒有拋出錯誤，代表網路更新成功！
+    if (swept) setTimeout(apply, 8000); // 波中途被打斷時的保險
+    else apply();
     showToast(isCurrentlyConfirmed ? '已取消回報' : '<svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> 點名回報成功！已即時同步至總表', 'success');
 
     // 確認點名後永遠播放 Do-Mi-Sol 三連音
@@ -2343,8 +2359,6 @@ async function toggleSquadConfirm() {
   } catch (e) {
     console.error('儲存確認狀態失敗', e);
     showToast('信號不穩定，回報失敗，請重試', 'error');
-  } finally {
-    // 放開按鈕，並依據最新（或被還原）的資料重新渲染按鈕狀態
     btn.disabled = false;
     updateRollCallStats();
   }
