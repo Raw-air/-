@@ -1,0 +1,374 @@
+/* ═══════════ 介面翻新：宿舍立面 ═══════════
+   顏色取自 App 圖示：靛紫的牆、香檳金的線、窗裡的燈。
+   首頁的宿舍立面是唯一搶眼的東西，其他頁面用分組列表，收掉浮雕和彩色標題。
+   這支檔案最後載入，只蓋外觀，不改任何功能。 */
+
+/* ── 顏色 ── */
+:root {
+  --rgb-bg: 20, 17, 30;
+  --bg: #14111e;
+  --bg2: #1e192c;
+  --card: rgba(46, 40, 66, .6);
+  --card-h: rgba(60, 52, 86, .75);
+  --border: rgba(226, 210, 240, .1);
+  --border2: rgba(226, 210, 240, .18);
+  --text: #f1eef7;
+  --dim: #a49db6;
+  --muted: #8a839c;
+  --neu-out: 0 1px 2px rgba(0, 0, 0, .28);
+  --neu-in: inset 0 1px 3px rgba(0, 0, 0, .4);
+
+  --line: #d8b9a6;
+  --wall: rgba(38, 29, 68, .86);
+  --wall-h: rgba(52, 41, 90, .92);
+  --slab: rgba(216, 185, 166, .3);
+  --fw-frame: rgba(216, 185, 166, .34);
+  --fw-lit: #ffd591;
+  --fw-dark: #171029;
+  --fw-idle: rgba(190, 172, 226, .3);
+  --fw-absent: #ff5a4e;
+}
+body.light-mode {
+  --rgb-bg: 240, 237, 246;
+  --bg: #f0edf6;
+  --bg2: #faf8fd;
+  --card: #ffffff;
+  --card-h: #f7f4fc;
+  --border: rgba(52, 34, 92, .1);
+  --border2: rgba(52, 34, 92, .2);
+  --text: #251b3d;
+  --dim: #655c7a;
+  --muted: #6b6380;
+  --neu-out: 0 1px 2px rgba(52, 34, 92, .08);
+  --neu-in: inset 0 1px 3px rgba(52, 34, 92, .14);
+  /* 白底上的亮黃亮綠讀不到，文字用色壓深 */
+  --green: #167236;
+  --yellow: #7d5700;
+  --orange: #955000;
+  --red: #cf2a20;
+  --blue: #0067d6;
+  --purple: #8a33c4;
+
+  --line: #8c6a7e;
+  --wall: rgba(255, 253, 255, .92);
+  --wall-h: #f8f4fd;
+  --slab: rgba(140, 106, 126, .28);
+  --fw-frame: rgba(140, 106, 126, .42);
+  --fw-lit: #f5b13d;
+  --fw-dark: #4b3f6b;
+  --fw-idle: #dcd5ea;
+  --fw-absent: #dc2f24;
+}
+
+/* 實色按鈕一律白字 */
+body.light-mode :is(.fab-empty-bed, .submit-btn, .confirm-btn.primary-btn, .confirm-btn.danger-btn) { color: #fff; }
+
+/* ── 鍵盤焦點 ── */
+:is(.sq-card, .duty-roster-widget, .duty-manual-widget, .empty-bed-action, .feedback-pill, .changelog-btn, .back-btn, .action-btn, .nav-arrow, .la-btn):focus-visible {
+  outline: 2px solid var(--line);
+  outline-offset: 2px;
+}
+
+/* ═══════════ 首頁 ═══════════ */
+html:not(.tablet-mode) .home-hero {
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  column-gap: 12px;
+  align-items: center;
+  text-align: left;
+  padding: 72px 0 20px;
+}
+html:not(.tablet-mode) .home-hero .qm-toggle { left: 0; }
+html:not(.tablet-mode) .home-hero .changelog-btn { right: 0; min-height: 40px; padding: 6px 14px; }
+html:not(.tablet-mode) .home-icon { grid-row: 1 / 3; width: 52px; height: 52px; border-radius: 14px; margin: 0; filter: none; }
+html:not(.tablet-mode) .home-title { grid-column: 2 / 4; font-size: 26px; line-height: 1.2; letter-spacing: .04em; }
+html:not(.tablet-mode) .home-sub { grid-column: 2; margin: 0; font-size: 13px; letter-spacing: .04em; }
+html:not(.tablet-mode) #page-home .home-date {
+  grid-column: 3;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+body.light-mode .section-label, .section-label { color: var(--dim); }
+.section-label { font-size: 15px; font-weight: 700; letter-spacing: 0; margin: 24px 0 10px; }
+#page-home > .section-label { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+#facade-progress { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+html:not(.tablet-mode) .duty-roster-widget { margin: 0; padding: 12px 16px; }
+.duty-roster-widget { box-shadow: none; border-radius: 12px; }
+
+/* 立面：左單數、中間樓梯間、右雙數 */
+#squad-grid.facade {
+  grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr);
+  gap: 0;
+}
+.fac-roof { grid-column: 1 / -1; display: block; width: 100%; height: 44px; overflow: visible; }
+.fac-roof path { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.fac-roof .fac-roof-fill { fill: var(--wall); stroke: none; }
+
+#squad-grid .fac-side {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+  padding: 11px 11px 10px;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  background: var(--wall);
+  /* 用分開的寫法：統一色系會讀 cssText，縮寫配 var() 再覆寫單邊會被吃掉 */
+  border-style: solid;
+  border-width: 1px 0 0;
+  border-color: var(--slab) var(--line) var(--line);
+  border-radius: 0;
+  box-shadow: none;
+}
+#squad-grid .fac-roof + .fac-side,
+#squad-grid .fac-roof + .fac-side + .fac-spine,
+#squad-grid .fac-roof + .fac-side + .fac-spine + .fac-side { border-top-width: 1.5px; border-top-color: var(--line); }
+#squad-grid .fac-side:nth-of-type(odd) { border-left-width: 1.5px; }
+#squad-grid .fac-side:nth-of-type(even) { border-right-width: 1.5px; }
+#squad-grid .fac-side:not(.sq-photo)::before { display: none; }
+#squad-grid .fac-side:hover { background: var(--wall-h); transform: none; box-shadow: none; }
+#squad-grid .fac-side:active { background: var(--wall-h); transform: scale(.98); }
+#squad-grid .fac-side:focus-visible { outline-offset: -3px; z-index: 2; }
+
+.fac-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+#squad-grid .fac-head .sq-name { font-size: 18px; font-weight: 800; line-height: 1.2; margin: 0; color: var(--text); }
+.fac-head .fac-state { font-size: 12px; color: var(--dim); }
+.is-done .fac-head .fac-state { color: var(--line); font-weight: 700; }
+.fac-count { font-size: 12px; line-height: 1.3; color: var(--dim); font-variant-numeric: tabular-nums; }
+.fac-count span { margin-left: 8px; }
+.fac-count .is-absent { color: var(--red); font-weight: 700; }
+
+.fac-windows { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px 4px; }
+.fac-windows i {
+  --m: var(--fw-mullion, #261d44);
+  height: 19px;
+  border: 1px solid var(--fw-frame);
+  background-image:
+    linear-gradient(var(--m), var(--m)),
+    linear-gradient(var(--m), var(--m)),
+    conic-gradient(var(--b) 25%, var(--d) 0 50%, var(--c) 0 75%, var(--a) 0);
+  background-position: 50% 0, 0 50%, 0 0;
+  background-size: 1px 100%, 100% 1px, 100% 100%;
+  background-repeat: no-repeat;
+  background-clip: padding-box;
+}
+body.light-mode .fac-windows i { --m: #ffffff; }
+/* 還沒回報：窗子是暗的，但已經登記的請假與未請假照樣看得到 */
+.fac-side { --fw-on: var(--fw-idle); --fw-leave: var(--fw-dark); --fw-none: transparent; }
+.fac-side.is-done { --fw-on: var(--fw-lit); }
+.fac-side.just-lit .fac-windows i { animation: fac-light .5s ease-out backwards; animation-delay: calc(var(--i) * 45ms); }
+@keyframes fac-light { from { opacity: .15; } }
+
+.fac-spine {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: var(--dim);
+  background: var(--wall);
+  border-style: solid;
+  border-width: 1px 1px 0;
+  border-color: var(--slab);
+}
+.fac-spine b { font-size: 16px; line-height: 1.2; color: var(--line); }
+/* 一樓是拱門 */
+.fac-spine.is-ground { position: relative; justify-content: flex-end; padding-bottom: 14px; }
+.fac-spine.is-ground::before {
+  content: '';
+  position: absolute;
+  inset: 34% 3px 0;
+  border-style: solid;
+  border-width: 1.5px 1.5px 0;
+  border-color: var(--line);
+  border-radius: 99px 99px 0 0;
+}
+
+.fac-key {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  padding: 7px 0;
+  font-size: 12px;
+  color: var(--dim);
+  background: var(--wall);
+  border: 1.5px solid var(--line);
+}
+.fac-key span { display: flex; align-items: center; gap: 6px; }
+.fac-key i { width: 9px; height: 10px; border: 1px solid var(--fw-frame); }
+.k-on { background: var(--fw-lit); }
+.k-leave { background: var(--fw-dark); }
+.k-absent { background: var(--fw-absent); }
+
+#squad-grid .fac-side.sq-photo::before { border-radius: 0; }
+#squad-grid .fac-side.sq-photo { flex-direction: row; min-height: 112px; padding: 0; }
+.sq-photo.is-done .fac-state { opacity: 1; }
+
+/* 很窄的手機 (320px) */
+@media (max-width: 350px) {
+  html:not(.tablet-mode) .home-hero { column-gap: 8px; }
+  html:not(.tablet-mode) .home-sub, html:not(.tablet-mode) #page-home .home-date { font-size: 12px; letter-spacing: 0; white-space: nowrap; }
+}
+
+/* 幹部專區 */
+#management-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; position: relative; z-index: 1; }
+.role-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 10px 14px;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  border-radius: 12px;
+}
+.role-card::before, #duty-manual-widget::before { display: none; }
+.role-icon { display: flex; font-size: 20px; color: var(--line); }
+#page-home .role-card .sq-name { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.3; }
+@media (max-width: 380px) {
+  html:not(.tablet-mode) .role-card { gap: 7px; padding: 10px 11px; }
+  html:not(.tablet-mode) #page-home .role-card .sq-name { font-size: 14px; }
+}
+html:not(.tablet-mode) #duty-manual-widget { margin: 10px 0 0 !important; padding: 14px; }
+#duty-manual-widget { border-radius: 12px; }
+#duty-manual-widget > div > div:last-child { flex: 0 0 32px; margin-left: 10px; }
+#duty-manual-widget #current-task-preview { font-weight: 500 !important; line-height: 1.5; }
+
+/* 平板 */
+html.tablet-mode #squad-grid.facade { gap: 0; grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr); }
+html.tablet-mode #squad-grid .fac-side { padding: 16px 20px 14px; border-radius: 0; gap: 12px; }
+html.tablet-mode #squad-grid .fac-side.sq-photo { aspect-ratio: auto; min-height: 190px; padding: 0; }
+html.tablet-mode #squad-grid .fac-head .sq-name { font-size: 24px; }
+html.tablet-mode .fac-head .fac-state, html.tablet-mode .fac-count, html.tablet-mode .fac-key { font-size: 14px; }
+html.tablet-mode .fac-windows { gap: 9px 8px; }
+html.tablet-mode .fac-windows i { height: 28px; }
+html.tablet-mode .fac-roof { height: 56px; }
+html.tablet-mode .fac-spine b { font-size: 24px; }
+html.tablet-mode .fac-spine.is-ground::before { inset: 34% 8px 0; }
+html.tablet-mode #management-grid { grid-template-columns: 1fr; }
+html.tablet-mode #management-grid .sq-card { padding: 14px 16px !important; }
+
+/* ═══════════ 工具、幹部管理：分組列表 ═══════════ */
+.empty-bed-action { border-left: 1px solid var(--border); border-radius: 12px; }
+.empty-bed-action::before { display: none; }
+.eb-icon { display: flex; font-size: 20px; color: var(--line); }
+.swap-action .eb-icon { filter: none; }
+.eb-title { color: var(--text); }
+.eb-desc { font-size: 12px; line-height: 1.45; }
+body.light-mode :is(.eb-desc, .eb-arrow, .sq-desc, .settings-dim, .settings-hint) { color: var(--dim); }
+.tool-group { font-size: 15px; font-weight: 700; color: var(--text); margin: 24px 0 8px; }
+html.tablet-mode .tool-group { grid-column: 1 / -1; margin: 12px 0 -6px; font-size: 17px; }
+#page-tools > :first-child { margin-bottom: 8px !important; }
+html:not(.tablet-mode) #page-management > div:last-child { padding: 8px 0 !important; }
+
+html:not(.tablet-mode) #page-tools > .empty-bed-action {
+  margin: 0;
+  padding: 13px 14px;
+  border-radius: 0;
+  border-bottom-width: 0;
+  box-shadow: none;
+}
+html:not(.tablet-mode) #page-tools > .tool-group + .empty-bed-action { border-radius: 12px 12px 0 0; }
+html:not(.tablet-mode) #page-tools > .empty-bed-action:has(+ .tool-group),
+html:not(.tablet-mode) #page-tools > .empty-bed-action:last-child { border-bottom-width: 1px; border-radius: 0 0 12px 12px; }
+html:not(.tablet-mode) #page-tools > .empty-bed-action:hover { transform: none; box-shadow: none; }
+
+/* ═══════════ 總表 ═══════════ */
+/* 出席是這頁的重點：一塊面板、一個大數字、一條比例 */
+#page-summary .summary-row-3 {
+  grid-template-columns: 1.5fr 1fr 1fr;
+  gap: 0;
+  margin-bottom: 10px;
+  overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+#page-summary .summary-row-3 .sm-stat {
+  padding: 14px 16px 12px;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+#page-summary .summary-row-3 .sm-stat span { font-size: 13px; }
+#page-summary .summary-row-3 .sm-stat b { font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+#page-summary .summary-row-3 .sm-stat.green b { font-size: 46px; line-height: 1; color: var(--text); }
+html:not(.tablet-mode) #page-summary .summary-row-3 .sm-stat:not(.green) { display: flex; flex-direction: column; justify-content: flex-end; }
+#page-summary .summary-row-3 .summary-stat-link:active { background: var(--card-h); }
+.att-ratio { grid-column: 1 / -1; display: flex; gap: 2px; height: 6px; margin: 0 16px 16px; }
+.att-ratio i { flex: var(--p, 1) 0 0; background: var(--green); border-radius: 1px; }
+.att-ratio i:nth-child(2) { flex-grow: var(--l, 0); background: var(--yellow); }
+.att-ratio i:nth-child(3) { flex-grow: var(--x, 0); background: var(--red); }
+
+/* 床位數字：同一塊面板上下兩列 */
+html:not(.tablet-mode) #page-summary :is(.big-stats, .summary-row-2) { gap: 0; margin: 0; background: var(--card); border-style: solid; border-width: 1px; border-color: var(--border); }
+html:not(.tablet-mode) #page-summary .big-stats { border-bottom-width: 0; border-radius: 16px 16px 0 0; }
+html:not(.tablet-mode) #page-summary .summary-row-2 { border-radius: 0 0 16px 16px; margin-bottom: 24px; }
+html:not(.tablet-mode) #page-summary :is(.big-stat, .summary-row-2 .sm-stat) { background: none; border: 0; border-radius: 0; box-shadow: none; }
+html:not(.tablet-mode) #page-summary :is(.big-stat, .sm-stat) + :is(.big-stat, .sm-stat):not(.summary-row-3 *) { border-left: 1px solid var(--border); }
+html:not(.tablet-mode) #page-summary .big-stat { padding: 12px 8px; }
+html:not(.tablet-mode) #page-summary .big-stat-value { font-size: 22px; font-weight: 800; }
+html:not(.tablet-mode) #page-summary .summary-row-2 .sm-stat { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; }
+#page-summary .big-stat-label, #page-summary .summary-row-2 .sm-stat span { font-size: 12px; }
+#page-summary .sm-stat.accent b { color: var(--text); font-size: 17px; }
+html.tablet-mode #page-summary .sm-stat.accent b { font-size: 34px; }
+
+.sqd-card { border-left: 1px solid var(--border); border-radius: 12px; }
+.sqd-title { display: flex; align-items: center; gap: 7px; font-size: 16px; }
+.sqd-title::before { content: ''; width: 8px; height: 8px; border-radius: 2px; background: var(--sq-c, var(--indigo)); }
+.sqd-stats-grid { font-size: 13px; }
+.sqd-stat-item b { font-size: 16px; }
+.sqd-stat-item.green b { color: var(--text); }
+.sqd-stat-item.zero b { color: var(--dim); font-weight: 500; }
+.sqd-meta { font-size: 12px; margin-top: 6px; color: var(--dim); }
+.sqd-conf-badge-inline { font-size: 11px; }
+
+/* ═══════════ 點名：同一間寢室連成一塊 ═══════════ */
+.rc-header { background: rgba(20, 17, 30, .9); }
+body.light-mode .rc-header { background: rgba(250, 248, 253, .92); }
+.rc-stat span { font-size: 12px; }
+.room-divider { font-size: 14px; font-weight: 700; letter-spacing: .02em; color: var(--text); border-bottom: 0; padding: 16px 2px 7px; margin: 0; }
+body.light-mode .room-divider { color: var(--text); }
+html:not(.tablet-mode) #page-rollcall .student-list { gap: 0; }
+html:not(.tablet-mode) #page-rollcall .student-row { border-radius: 0; box-shadow: none; }
+html:not(.tablet-mode) #page-rollcall .student-row + .student-row { margin-top: -1px; }
+html:not(.tablet-mode) #page-rollcall .room-divider + .student-row { border-top-left-radius: 12px; border-top-right-radius: 12px; }
+html:not(.tablet-mode) #page-rollcall .student-row:is(:last-child, :has(+ .room-divider)) { border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; }
+#page-rollcall .student-row.absent { border-color: var(--border); }
+body.light-mode .student-bed, .student-bed { color: #120c22; }
+body.light-mode .date-picker-header { color: var(--dim); }
+.student-meta { font-size: 12px; }
+.student-row.empty-bed { opacity: .55; }
+body.light-mode .status-badge { color: color-mix(in srgb, var(--sc) 58%, #1a1030) !important; }
+body.light-mode .la-btn { background: rgba(140, 98, 0, .07); border-color: rgba(140, 98, 0, .5); }
+
+/* 平板的確認鈕浮在名單上，要實底才看得清楚 */
+html.tablet-mode #page-rollcall .rc-confirm-action { background: var(--bg2); }
+html.tablet-mode #page-rollcall .rc-confirm-action.done { background: linear-gradient(rgba(34, 197, 94, .16), rgba(34, 197, 94, .16)), var(--bg2); }
+
+/* ═══════════ 歷史、設定 ═══════════ */
+.cal-header { font-size: 12px; }
+.cal-badge { font-size: 10px; line-height: 1.2; }
+.cal-cell:has(.cal-badge) .cal-day { transform: translateY(-7px); }
+#summary-detail-title:focus { outline: none; }
+body.light-mode .cal-cell:not(.empty):not(.today) { background: var(--card); }
+body.light-mode :is(.settings-card, .sqd-card, .big-stat, .sm-stat, .empty-bed-action, .student-row, .role-card, #duty-manual-widget) { background: var(--card); }
+.settings-card { border-radius: 16px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fac-side.just-lit .fac-windows i { animation: none; }
+}

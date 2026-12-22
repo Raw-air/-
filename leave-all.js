@@ -12,7 +12,7 @@
     row.classList.add('absent');
     const badge = row.querySelector('.status-badge');
     if (badge) {
-      badge.style.cssText = `background:${si.color}20;color:${si.color};border:1px solid ${si.color}40`;
+      badge.style.cssText = `--sc:${si.color};background:${si.color}20;color:${si.color};border:1px solid ${si.color}40`;
       badge.innerHTML = `${si.icon} ${si.label}`;
     }
     const dot = row.querySelector('.sync-dot');

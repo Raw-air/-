@@ -791,6 +791,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const today = localTodayISO();
             state.config['confirm_' + today] = data.confirms || '';
             // 僅重新渲染，不需要 loadData
+            if (currentPage === 'home') refreshFacade();
             if (currentPage === 'summary') renderSummary();
             if (currentPage === 'rollcall') updateRollCallStats(true); // 輪詢更新也視為佈局變動，跳過動畫
           }
@@ -1738,6 +1739,91 @@ function renderCurrentPage(skipAnimation = false) {
 // ═════════════════════════════════════════════════════════════════════════════
 // 首頁
 // ═════════════════════════════════════════════════════════════════════════════
+// 一間寢室的窗：四格玻璃對應四個床位。亮 = 在場、熄 = 請假、紅 = 未請假、空框 = 空床
+function facadeWindow(beds, date, i) {
+  const pane = s => {
+    if (!s || s.isEmpty) return 'var(--fw-none)';
+    const v = s.attendance[date] || '✓';
+    if (v === '✘') return 'var(--fw-absent)';
+    return v === '◎' || v === '△' ? 'var(--fw-leave)' : 'var(--fw-on)';
+  };
+  const b = [...beds].sort((x, y) => String(x.bed).localeCompare(String(y.bed)));
+  const p = b.length <= 2 ? [b[0], b[1], b[0], b[1]] : b;
+  return `<i style="--a:${pane(p[0])};--b:${pane(p[1])};--c:${pane(p[2])};--d:${pane(p[3])};--i:${i}"></i>`;
+}
+
+// 單一中隊那一側的內容 (統計口徑跟總表的 computeLiveDailyStats 一致)
+function facadeSide(sq, date, done) {
+  const rooms = new Map();
+  let should = 0, leave = 0, absent = 0;
+  for (const s of state.students) {
+    if (s.squad !== sq.id || s.hidden) continue;
+    if (!rooms.has(s.room)) rooms.set(s.room, []);
+    rooms.get(s.room).push(s);
+    if (s.isEmpty) continue;
+    should++;
+    const v = s.attendance[date] || '✓';
+    if (v === '◎' || v === '△') leave++; else if (v === '✘') absent++;
+  }
+  const keys = [...rooms.keys()].sort((x, y) => String(x).localeCompare(String(y), 'zh-TW', { numeric: true }));
+  const count = done
+    ? `到 ${should - leave - absent}<span>假 ${leave}</span><span class="${absent ? 'is-absent' : ''}">缺 ${absent}</span>`
+    : `應到 ${should} 人`;
+  const windows = keys.map((k, i) => facadeWindow(rooms.get(k), date, i)).join('');
+  return { windows, count, state: done ? '已回報' : '未回報' };
+}
+
+function facadeHtml(animClass) {
+  const date = getTodayAttendanceDate(), confirmed = confirmedSquadsToday(), showCustom = squadCustomOn();
+  const floors = [...new Set(CONFIG.SQUADS.map(s => s.floor))].sort((a, b) => b - a);
+  const baseDelay = isInitialHomeRender ? 0.3 : 0;
+  let n = 0;
+  const side = sq => {
+    if (!sq) return '<span></span>';
+    const done = confirmed.includes(sq.id), v = facadeSide(sq, date, done);
+    const delay = (baseDelay + n++ * 0.03).toFixed(2) + 's';
+    // 中隊長上傳的照片：只有使用者打開「顯示自訂客製化」才會拿出來用
+    const rawPhoto = showCustom ? state.config['squad_img_' + sq.id] : '';
+    const photo = isSafeImageDataUrl(rawPhoto) ? rawPhoto : '';
+    const body = photo
+      ? `<img class="sq-photo-img" src="${photo}" alt="" loading="lazy" decoding="async">
+         <span class="sq-photo-pill"><span class="sq-photo-dot"></span>${sq.id}<span class="sq-photo-sub fac-state">${v.state}</span></span>`
+      : `<span class="fac-head"><span class="sq-name">${sq.id}</span><span class="fac-state">${v.state}</span></span>
+         <span class="fac-windows" aria-hidden="true">${v.windows}</span>
+         <span class="fac-count">${v.count}</span>`;
+    return `<button type="button" class="sq-card fac-side${photo ? ' sq-photo' : ''}${done ? ' is-done' : ''} ${animClass}" data-squad="${sq.id}" style="--sq-c:${sq.color}; animation-delay: ${delay}; -webkit-animation-delay: ${delay};" onclick="enterSquad('${sq.id}')">${body}</button>`;
+  };
+  const rows = floors.map(f => side(CONFIG.SQUADS.find(s => s.floor === f && s.odd))
+    + `<span class="fac-spine${f === floors[floors.length - 1] ? ' is-ground' : ''}"><b>${f}</b>樓</span>`
+    + side(CONFIG.SQUADS.find(s => s.floor === f && !s.odd))).join('');
+  return `<svg class="fac-roof" viewBox="0 0 400 44" preserveAspectRatio="none" aria-hidden="true"><path class="fac-roof-fill" d="M0 44 200 3 400 44Z"/><path d="M0 44 200 3 400 44"/><path d="M42 44 194 13V44"/><path d="M206 13 316 35.5"/></svg>
+    ${rows}
+    <span class="fac-key"><span><i class="k-on"></i>在場</span><span><i class="k-leave"></i>請假</span><span><i class="k-absent"></i>未請假</span></span>`;
+}
+
+function updateFacadeProgress() {
+  const el = document.getElementById('facade-progress');
+  if (!el) return;
+  const done = CONFIG.SQUADS.filter(s => confirmedSquadsToday().includes(s.id)).length, all = CONFIG.SQUADS.length;
+  el.textContent = done === all ? '今天全部回報完成' : `今天已回報 ${done}／${all} 隊`;
+}
+
+// 別的中隊回報時只換那一側，不重播整頁進場動畫；剛回報的那側一間一間亮起來
+function refreshFacade() {
+  const date = getTodayAttendanceDate(), confirmed = confirmedSquadsToday();
+  for (const sq of CONFIG.SQUADS) {
+    const el = document.querySelector(`#squad-grid .fac-side[data-squad="${sq.id}"]`);
+    if (!el) continue;
+    const done = confirmed.includes(sq.id), v = facadeSide(sq, date, done);
+    el.classList.toggle('just-lit', done && !el.classList.contains('is-done'));
+    el.classList.toggle('is-done', done);
+    el.querySelector('.fac-state').textContent = v.state;
+    const win = el.querySelector('.fac-windows');
+    if (win) { win.innerHTML = v.windows; el.querySelector('.fac-count').innerHTML = v.count; }
+  }
+  updateFacadeProgress();
+}
+
 function renderHome() {
   // 日期
   const dateEl = document.getElementById('home-date');
@@ -1824,41 +1910,9 @@ function renderHome() {
   // 更新幹部工作手冊預覽
   updateDutyManualPreview();
 
-  // 中隊卡片 (3列)
-  const grid = document.getElementById('squad-grid');
-  const floorLabels = { 1: '1樓', 2: '2樓', 3: '3樓' };
-  const showCustom = squadCustomOn();
-
-  grid.innerHTML = CONFIG.SQUADS.map((sq, i) => {
-    const count = state.students.filter(s => s.squad === sq.id && !s.isEmpty && !s.hidden).length;
-    const floor = sq.floor;
-    const type = sq.odd ? '單數房' : '雙數房';
-
-    const animClass = isInitialHomeRender ? 'pop-initial' : 'pop-return';
-
-    const baseDelay = isInitialHomeRender ? 0.3 : 0; // 快速卡片進場
-    const delay = (baseDelay + i * 0.03).toFixed(2) + 's';
-
-    // 中隊長上傳的照片：只有使用者打開「顯示自訂客製化」才會拿出來用
-    const rawPhoto = showCustom ? state.config['squad_img_' + sq.id] : '';
-    const photo = isSafeImageDataUrl(rawPhoto) ? rawPhoto : '';
-    if (photo) {
-      return `
-        <div class="sq-card sq-photo ${animClass}" style="--sq-c:${sq.color}; animation-delay: ${delay}; -webkit-animation-delay: ${delay};" onclick="enterSquad('${sq.id}')">
-          <img class="sq-photo-img" src="${photo}" alt="${sq.id} 自訂卡片照片" loading="lazy" decoding="async">
-          <div class="sq-photo-pill"><span class="sq-photo-dot"></span>${sq.id}<span class="sq-photo-sub">${floorLabels[floor]}</span></div>
-        </div>
-      `;
-    }
-
-    return `
-      <div class="sq-card ${animClass}" style="--sq-c:${sq.color}; animation-delay: ${delay}; -webkit-animation-delay: ${delay};" onclick="enterSquad('${sq.id}')">
-        <div class="sq-badge" style="background:${sq.color}">${floor}</div>
-        <div class="sq-name">${sq.id}</div>
-        <div class="sq-desc">${floorLabels[floor]}・${type}</div>
-      </div>
-    `;
-  }).join('');
+  // 中隊選擇：宿舍立面 (三樓在上、單數房在左)，每扇窗一間寢室
+  document.getElementById('squad-grid').innerHTML = facadeHtml(animClass);
+  updateFacadeProgress();
 
   // 幹部管理按鈕
   const managementGrid = document.getElementById('management-grid');
@@ -1885,10 +1939,10 @@ function renderHome() {
       const delay = (baseDelay + (squadCount + i) * 0.03).toFixed(2) + 's';
 
       return `
-        <div class="sq-card ${animClass}" style="--sq-c:${role.color}; animation-delay: ${delay}; -webkit-animation-delay: ${delay}; padding: 18px; display:flex; align-items:center; justify-content:center; gap: 12px; border-radius: 16px;" data-role="${escHtml(role.id)}" data-label="${escHtml(role.label)}" onclick="enterManagement(this.dataset.role, this.dataset.label)">
-          <div style="font-size:24px; filter:drop-shadow(0 2px 8px ${role.color}80);">${role.icon}</div>
-          <div class="sq-name" style="margin:0; font-size:18px; font-weight:800; letter-spacing:1px;">${escHtml(role.label)}</div>
-        </div>
+        <button type="button" class="sq-card role-card ${animClass}" style="--sq-c:${role.color}; animation-delay: ${delay}; -webkit-animation-delay: ${delay};" data-role="${escHtml(role.id)}" data-label="${escHtml(role.label)}" onclick="enterManagement(this.dataset.role, this.dataset.label)">
+          <span class="role-icon">${role.icon}</span>
+          <span class="sq-name">${escHtml(role.label)}</span>
+        </button>
       `;
     }).join('');
   }
@@ -2044,7 +2098,7 @@ function renderRollCall(skipAnimation = false) {
         </div>
         <div style="display:flex;align-items:center;gap:6px">
           ${s.isEmpty ? '<span class="empty-tag">空床</span>' :
-        `<div class="status-badge" style="background:${si.color}20;color:${si.color};border:1px solid ${si.color}40">${si.icon} ${si.label}</div>`}
+        `<div class="status-badge" style="--sc:${si.color};background:${si.color}20;color:${si.color};border:1px solid ${si.color}40">${si.icon} ${si.label}</div>`}
           <span class="sync-dot${isPending ? ' pending' : ''}"></span>
         </div>
       </div>`;
@@ -2104,7 +2158,7 @@ function toggleStatus(pageId, forcedNext) {
 
     const badge = row.querySelector('.status-badge');
     if (badge) {
-      badge.style.cssText = `background:${si.color}20;color:${si.color};border:1px solid ${si.color}40`;
+      badge.style.cssText = `--sc:${si.color};background:${si.color}20;color:${si.color};border:1px solid ${si.color}40`;
       badge.innerHTML = `${si.icon} ${si.label}`;
       // 彈跳微動畫 + 觸覺回饋
       badge.classList.remove('switching');
@@ -3150,6 +3204,8 @@ function renderSummary() {
   document.getElementById('total-present').textContent = st.present;
   document.getElementById('total-leave').textContent = st.leave;
   document.getElementById('total-absent').textContent = st.absent;
+  const ratio = document.getElementById('attendance-ratio');
+  if (ratio) ratio.style.cssText = `--p:${st.present};--l:${st.leave};--x:${st.absent}`;
 
   // 各中隊
   const grid = document.getElementById('summary-squad-grid');
@@ -3165,8 +3221,8 @@ function renderSummary() {
       <div class="sqd-stats-grid">
         <div class="sqd-stat-item">應到 <b>${sq.shouldAttend}</b></div>
         <div class="sqd-stat-item green">到 <b>${sq.present}</b></div>
-        <div class="sqd-stat-item yellow">假 <b>${sq.leave}</b></div>
-        <div class="sqd-stat-item red">缺 <b>${sq.absent}</b></div>
+        <div class="sqd-stat-item yellow${sq.leave ? '' : ' zero'}">假 <b>${sq.leave}</b></div>
+        <div class="sqd-stat-item red${sq.absent ? '' : ' zero'}">缺 <b>${sq.absent}</b></div>
       </div>
       <div class="sqd-meta"><svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg> ${sq.foreign} ・ <svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg> ${sq.empty}</div>
     </div>`;

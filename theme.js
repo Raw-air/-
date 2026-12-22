@@ -19,7 +19,7 @@ function _themeFallbackTransition(light,x,y){
   const generation=_themeGeneration,ov=document.createElement('div');_themeFallbackOverlay=ov;
   const radius=_themeEndRadius(x,y);
   // 沒有 View Transition 時用一塊純色蓋板模擬：開全白 → 新底色從開關擴散；開深色 → 舊底色往開關縮回去
-  ov.style.cssText=`position:fixed;inset:0;z-index:20000;pointer-events:none;background:${light?'#ebecf0':'#ebecf0'}`;
+  ov.style.cssText=`position:fixed;inset:0;z-index:20000;pointer-events:none;background:${light?'#f0edf6':'#f0edf6'}`;
   document.body.appendChild(ov);
   if(light){
     const a=ov.animate({clipPath:[_themeClip(x,y,0),_themeClip(x,y,radius)]},{duration:THEME_VT_DURATION,easing:THEME_VT_EASE,fill:'forwards'});
