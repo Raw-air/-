@@ -61,10 +61,12 @@
     const buildMaterials = function () {
       const n = W.mats.length, d = new Float32Array(n * 16); W.matIndex = {}; W.matData = d;
       W.mats.forEach((m, i) => { W.matIndex[m.name] = i; let e = m.emit, g = m.eg || 0; if (!e && m.trans && m.alpha >= 1) { e = m.trans; g = 3; } d.set([...m.color, m.alpha, m.rough, m.spec, m.metal, m.refl, ...(e || [0, 0, 0]), g, Math.max(0, m.alb), Math.max(0, m.nrm), m.cut || .5, 0], i * 16); });
-      if (n > 1024) throw new Error('too many materials: ' + n); const b = gl.createBuffer(); gl.bindBuffer(gl.UNIFORM_BUFFER, b); gl.bufferData(gl.UNIFORM_BUFFER, d, gl.DYNAMIC_DRAW); W.uboMats = b; own.push(() => gl.deleteBuffer(b));
+      if (n > 1024) throw new Error('too many materials: ' + n); W.matTex = null; W.uboMats = null;
+      if (d.byteLength > G.maxBlock) { const t = W.matTex = gl.createTexture(); G.b2('tMats', t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, 4, n); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 4, n, gl.RGBA, gl.FLOAT, d); G.params(gl.TEXTURE_2D, gl.NEAREST, gl.NEAREST, gl.CLAMP_TO_EDGE); own.push(() => gl.deleteTexture(t)); return; }
+      const b = gl.createBuffer(); gl.bindBuffer(gl.UNIFORM_BUFFER, b); gl.bufferData(gl.UNIFORM_BUFFER, d, gl.DYNAMIC_DRAW); W.uboMats = b; own.push(() => gl.deleteBuffer(b));
     };
     /* change a material at run time, e.g. W.setMaterial('led_red', {emit:[0,0,0]}) */
-    W.setMaterial = function (name, o) { const i = W.matIndex[name]; if (i === undefined) return false; const d = W.matData, k = i * 16; if (o.color) d.set(BY.lin(o.color), k); if (o.alpha !== undefined) d[k + 3] = o.alpha; if (o.rough !== undefined) d[k + 4] = o.rough; if (o.emit) d.set(o.emit, k + 8); gl.bindBuffer(gl.UNIFORM_BUFFER, W.uboMats); gl.bufferSubData(gl.UNIFORM_BUFFER, k * 4, d, k, 16); return true; };
+    W.setMaterial = function (name, o) { const i = W.matIndex[name]; if (i === undefined) return false; const d = W.matData, k = i * 16; if (o.color) d.set(BY.lin(o.color), k); if (o.alpha !== undefined) d[k + 3] = o.alpha; if (o.rough !== undefined) d[k + 4] = o.rough; if (o.emit) d.set(o.emit, k + 8); if (W.matTex) { G.b2('tMats', W.matTex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, i, 4, 1, gl.RGBA, gl.FLOAT, d.subarray(k, k + 16)); return true; } gl.bindBuffer(gl.UNIFORM_BUFFER, W.uboMats); gl.bufferSubData(gl.UNIFORM_BUFFER, k * 4, d, k, 16); return true; };
 
     /* reflection volumes and capture points (uniform buffer 'Vols') */
     const buildVolumes = function () {
@@ -135,7 +137,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), b = p & ~7, q = p & 7; vec3 s = 
       const q = W.features, d = { MAT_VEC4: W.mats.length * 4, REFL_SIZE: (W.reflSize || 128).toFixed(1), REFL_LODS: ((W.reflMips || 6) - 1).toFixed(1), [g.k.toUpperCase()]: true };
       if (pass === 'pre') { const k = 'pre' + (g.k === 'dy' ? 'dy' : ''); return progs[k] || (progs[k] = G.program(k, BY.SH.FRAME + BY.SH.WORLD_VS, BY.SH.PRE_FS, { PRE: true, DY: g.k === 'dy' })); }
       if (g.tex) d.TEX = true; if (g.cut) d.CUT = true; if (g.two || g.blend) d.TWO = true; if (g.blend) d.GLASS = true;
-      if (pass === 'simple') d.SIMPLE = true; else { if (g.nrm) d.NRM = true; if (q.bicubic && g.k === 'lm') d.BICUBIC = true; if (g.cut && q.a2c) d.A2C = true; if (g.planar && q.planar) d.PLANAR = true; if ((g.mirror || g.blend) && q.mirror) d.MIRROR = true; } if (!G.compressed) d.NOBC = true;
+      if (pass === 'simple') d.SIMPLE = true; else { if (g.nrm) d.NRM = true; if (q.bicubic && g.k === 'lm') d.BICUBIC = true; if (g.cut && q.a2c) d.A2C = true; if (g.planar && q.planar) d.PLANAR = true; if ((g.mirror || g.blend) && q.mirror) d.MIRROR = true; } if (!G.compressed) d.NOBC = true; if (W.matTex) d.MATTEX = true;
       const k = pass + JSON.stringify(d); return progs[k] || (progs[k] = G.program(pass + ':' + Object.keys(d).join('+'), BY.SH.FRAME + BY.SH.WORLD_VS, BY.SH.FRAME + BY.SH.COMMON + BY.SH.LIGHT + (d.SIMPLE ? BY.SH.TORCH : BY.SH.REFL + BY.SH.FLASH) + BY.SH.WORLD_FS, d));
     };
     W.compile = () => { for (const g of W.groups) { W.program(g, 'main'); W.program(g, 'simple'); } W.program({ k: 'lm' }, 'pre'); };
@@ -164,7 +166,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), b = p & ~7, q = p & 7; vec3 s = 
     W.calls = 0; W.ranges = 0; W.drawnTris = 0;      // calls: draw commands, ranges: index ranges in them (a multi-draw is one command)
     const multi = function (cnt, off, n) { W.calls += G.ext.md ? 1 : n; W.ranges += n; if (n === 1) { gl.drawElements(gl.TRIANGLES, cnt[0], gl.UNSIGNED_INT, off[0]); return; } if (G.ext.md) { G.ext.md.multiDrawElementsWEBGL(gl.TRIANGLES, cnt, 0, gl.UNSIGNED_INT, off, 0, n); return; } for (let i = 0; i < n; i++) gl.drawElements(gl.TRIANGLES, cnt[i], gl.UNSIGNED_INT, off[i]); }; W.multi = multi;
     let boundCls = -1; W.bindClass = c => { if (c === boundCls) return; boundCls = c; const C = W.classes[c]; if (C.alb) G.bind('tAlb', gl.TEXTURE_2D_ARRAY, C.alb.t); if (C.nrm) { G.bind('tNrm', gl.TEXTURE_2D_ARRAY, C.nrm.t); if (C.rgh) G.bind('tRgh', gl.TEXTURE_2D_ARRAY, C.rgh.t); } }; W.unbindClass = () => { boundCls = -1; };
-    W.bindShared = function () { G.bind('tLM', gl.TEXTURE_2D_ARRAY, W.lm.t); gl.bindBufferBase(gl.UNIFORM_BUFFER, G.BLOCKS.Mats, W.uboMats); gl.bindBufferBase(gl.UNIFORM_BUFFER, G.BLOCKS.Vols, W.uboVols); boundCls = -1; };
+    W.bindShared = function () { G.bind('tLM', gl.TEXTURE_2D_ARRAY, W.lm.t); if (W.matTex) G.b2('tMats', W.matTex); else gl.bindBufferBase(gl.UNIFORM_BUFFER, G.BLOCKS.Mats, W.uboMats); gl.bindBufferBase(gl.UNIFORM_BUFFER, G.BLOCKS.Vols, W.uboVols); boundCls = -1; };
     /* depth only, solid single-sided and two-sided groups */
     W.drawDepth = function (v) { G.use(W.program({ k: 'lm' }, 'pre')); for (const s of ['lm', 'vx']) { let b = false; for (let two = 0; two < 2; two++) { if (two) gl.disable(gl.CULL_FACE); else gl.enable(gl.CULL_FACE); for (let i = 0; i < W.groups.length; i++) { const g = W.groups[i]; if (g.k !== s || g.cut || g.blend || !!g.two !== !!two || !v.n[i]) continue; if (!b) { gl.bindVertexArray(W.vao[s].pos); b = true; } multi(v.cnt[i], v.off[i], v.n[i]); } } } gl.enable(gl.CULL_FACE); };
     /* pass 'main' | 'simple'; what 'solid' | 'cut' | 'blend' */

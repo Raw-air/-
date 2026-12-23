@@ -5,7 +5,7 @@
   'use strict';
   const BY = window.BY;
 
-  const UNITS = { tAlb: 0, tNrm: 1, tRgh: 2, tLM: 3, tProbe: 4, tLampZ: 5, tRefl: 6, tPlanar: 7, tMirror: 8, tNoise: 9, tA: 10, tB: 11, tC: 12, tD: 13, tCube: 14, tSky0: 10, tSky1: 11 };
+  const UNITS = { tAlb: 0, tNrm: 1, tRgh: 2, tLM: 3, tProbe: 4, tLampZ: 5, tRefl: 6, tPlanar: 7, tMirror: 8, tNoise: 9, tA: 10, tB: 11, tC: 12, tD: 13, tMats: 13, tCube: 14, tSky0: 10, tSky1: 11 };
   const BLOCKS = { Frame: 0, Mats: 1, Vols: 2 };            // uniform buffer binding points. 0 is also what three.js programs get by default
 
   BY.GL = function (gl) {
@@ -17,6 +17,7 @@
       pv: gl.getExtension('WEBGL_provoking_vertex'), lose: gl.getExtension('WEBGL_lose_context')
     };
     if (ext.pv) ext.pv.provokingVertexWEBGL(ext.pv.FIRST_VERTEX_CONVENTION_WEBGL);        // D3D's native order: avoids index rewriting for flat varyings
+    /* largest uniform block in bytes ; ?ubo=16384 plays a phone */ G.maxBlock = Math.min(gl.getParameter(gl.MAX_UNIFORM_BLOCK_SIZE), +(/[?&]ubo=(\d+)/.exec(location.search) || [0, 1e9])[1]);
     G.maxAniso = ext.aniso ? gl.getParameter(ext.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) : 1;
 
     /* ---------------------------------------------------------------- programs */
@@ -44,7 +45,7 @@
     };
     G.pending = () => { if (!ext.par) return 0; let n = 0; for (const P of G.programs) if (!P.done && !gl.getProgramParameter(P.p, ext.par.COMPLETION_STATUS_KHR)) n++; return n; };
     /* wait for all programs, reporting progress 0..1 */
-    G.ready = async function (cb) { const total = G.programs.filter(P => !P.done).length || 1; for (;;) { const n = G.pending(); if (cb) cb(1 - n / total); if (!n) break; await new Promise(r => setTimeout(r, 16)); } for (const P of G.programs) G.link(P); };
+    G.ready = async function (cb) { const total = G.programs.filter(P => !P.done).length || 1; for (;;) { const n = G.pending(); if (cb) cb(1 - n / total); if (!n) break; await new Promise(r => setTimeout(r, 16)); } /* report everything that fails at once */ const bad = []; for (const P of G.programs) try { G.link(P); } catch (e) { bad.push(e.message); } if (bad.length) throw new Error(bad.length + ' shaders: ' + [...new Set(bad.map(t => t.trim().slice(0, 260)))].slice(0, 5).join(' | ')); };
     let cur = null; G.use = P => { if (cur !== P) { gl.useProgram((P.done ? P : G.link(P)).p); cur = P; } return P.u; };
 
     /* ---------------------------------------------------------------- textures and targets */

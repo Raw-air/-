@@ -216,7 +216,14 @@ void main() {
   /* ------------------------------------------------------------------------------------------------ world: fragment shader
      variants: LM/VX/DY, TEX, NRM, CUT, TWO, PLANAR, MIRROR, GLASS (blended), SIMPLE, BICUBIC, A2C (alpha to coverage) */
   S.WORLD_FS = `
-layout(std140) uniform Mats { vec4 uM[MAT_VEC4]; };   // per material: (colour, opacity) (rough, F0, metal, reflectivity) (emission, group 0 none 1 lamp 2 always 3 sky-lit sheet) (albedo layer, normal layer, cut, -)
+#ifdef MATTEX
+uniform sampler2D tMats;                 // the same table as a picture, 4 texels per row: phones allow only 16 KB in a uniform block
+#define MAT(m, k) texelFetch(tMats, ivec2(k, m), 0)
+#else
+layout(std140) uniform Mats { vec4 uM[MAT_VEC4]; };
+#define MAT(m, k) uM[(m) * 4 + k]
+#endif
+   // per material: (colour, opacity) (rough, F0, metal, reflectivity) (emission, group 0 none 1 lamp 2 always 3 sky-lit sheet) (albedo layer, normal layer, cut, -)
 in vec3 vW; in vec3 vN; in vec3 vTint; in vec2 vUv; flat in uvec2 vIds;
 #ifdef LM
 centroid in vec3 vLm;
@@ -240,7 +247,7 @@ void main() {
 #ifdef SIMPLE
   if (uClipP.y > .99 && vSk < .6 && dot(uClipP.xyz, vW) + uClipP.w < -.003) discard;
 #endif
-  int m = int(vIds.x) * 4; vec4 m0 = uM[m], m1 = uM[m + 1], m2 = uM[m + 2], m3 = uM[m + 3]; vec3 alb = m0.rgb * vTint; float a = 1.;
+  int m = int(vIds.x); vec4 m0 = MAT(m, 0), m1 = MAT(m, 1), m2 = MAT(m, 2), m3 = MAT(m, 3); vec3 alb = m0.rgb * vTint; float a = 1.;
 #ifdef TEX
   vec4 t = texture(tAlb, vec3(vUv, m3.x)); alb *= t.rgb; a = t.a;
 #endif
