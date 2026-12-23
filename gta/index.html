@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head>
+<meta charset="utf-8">
+<title>俠盜宿舍：碧苑</title>
+<meta name="claude:search" content="第一人稱開放世界遊戲，場景是一棟三層樓、有中庭的學生男宿，依照實地影片與平面圖建模。玩家是剛報到的新生，要湊齊住宿費和保證金：接任務、騎腳踏車、開廂型車、買飲料、洗衣服，還要躲開舍長和教官。用鍵盤滑鼠或手把遊玩，進度存在瀏覽器裡。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2318324a'/%3E%3Cpath d='M12 40c0-7 9-10 20-9 9 1 20 1 20 9s-9 9-20 9-20-1-20-9z' fill='%23f7f5ec'/%3E%3Cpath d='M22 38c1-13 6-18 11-18 7 0 11 6 12 17-3-4-7-6-12-6s-9 2-11 7z' fill='%231f5fb0'/%3E%3C/svg%3E">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1118;color:#f4f0e4;font-family:"Microsoft JhengHei UI","Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif}
+canvas#c{display:block;position:fixed;inset:0;width:100vw;height:100vh;outline:none}
+#boot{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:radial-gradient(ellipse at 50% 40%,#20384c 0,#0b1118 70%);text-align:center}
+#boot b{font-size:clamp(28px,5vw,58px);letter-spacing:.12em}
+#boot i{display:block;width:min(60vw,420px);height:4px;background:#ffffff22;overflow:hidden}
+#boot i::after{content:"";display:block;width:40%;height:100%;background:#f8c91a;animation:b 1.1s linear infinite}
+#boot p{margin:0;max-width:32em;line-height:1.7;opacity:.85}
+@keyframes b{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
+</style>
+<link rel="stylesheet" href="css/ui.css">
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+<div id="boot"><b>俠盜宿舍：碧苑</b><i></i><p id="bootp">正在找宿舍鑰匙…</p></div>
+<noscript>這個遊戲需要 JavaScript。</noscript>
+<script src="js/lib/three.min.js"></script>
+<script defer src="js/core/ns.js"></script>
+<script defer src="js/world/plan.js"></script>
+<script defer src="js/engine/assets.js"></script>
+<script defer src="js/engine/gl.js"></script>
+<script defer src="js/engine/shaders.js"></script>
+<script defer src="js/engine/light.js"></script>
+<script defer src="js/engine/world.js"></script>
+<script defer src="js/engine/refl.js"></script>
+<script defer src="js/engine/dyn.js"></script>
+<script defer src="js/engine/particles.js"></script>
+<script defer src="js/engine/post.js"></script>
+<script defer src="js/engine/sky.js"></script>
+<script defer src="js/engine/gfx.js"></script>
+<script defer src="js/game/physics.js"></script>
+<script defer src="js/game/input.js"></script>
+<script defer src="js/game/core.js"></script>
+<script defer src="js/game/world.js"></script>
+<script defer src="js/game/player.js"></script>
+<script defer src="js/game/humans.js"></script>
+<script defer src="js/game/hands.js"></script>
+<script defer src="js/game/items3d.js"></script>
+<script defer src="js/game/items.js"></script>
+<script defer src="js/game/nav.js"></script>
+<script defer src="js/game/npc.js"></script>
+<script defer src="js/game/crowd.js"></script>
+<script defer src="js/game/law.js"></script>
+<script defer src="js/game/guards.js"></script>
+<script defer src="js/game/combat.js"></script>
+<script defer src="js/game/weapons.js"></script>
+<script defer src="js/game/effects.js"></script>
+<script defer src="js/game/vehicles.js"></script>
+<script defer src="js/game/vehicles_models.js"></script>
+<script defer src="js/game/use_00core.js"></script>
+<script defer src="js/game/use_bath.js"></script>
+<script defer src="js/game/use_cloth.js"></script>
+<script defer src="js/game/use_counter.js"></script>
+<script defer src="js/game/use_laundry.js"></script>
+<script defer src="js/game/use_misc.js"></script>
+<script defer src="js/game/use_read.js"></script>
+<script defer src="js/game/use_room.js"></script>
+<script defer src="js/game/use_spots.js"></script>
+<script defer src="js/game/use_vending.js"></script>
+<script defer src="js/game/use_water.js"></script>
+<script defer src="js/game/hud.js"></script>
+<script defer src="js/game/minimap.js"></script>
+<script defer src="js/game/phone.js"></script>
+<script defer src="js/game/menu.js"></script>
+<script defer src="js/game/audio.js"></script>
+<script defer src="js/game/audio_events.js"></script>
+<script defer src="js/game/audio_extra.js"></script>
+<script defer src="js/game/audio_foley.js"></script>
+<script defer src="js/game/audio_machines.js"></script>
+<script defer src="js/game/audio_music.js"></script>
+<script defer src="js/game/audio_people.js"></script>
+<script defer src="js/game/audio_radio.js"></script>
+<script defer src="js/game/audio_songs.js"></script>
+<script defer src="js/game/audio_synth.js"></script>
+<script defer src="js/game/audio_voice.js"></script>
+<script defer src="js/game/missions.js"></script>
+<script defer src="js/game/mini_badminton.js"></script>
+<script defer src="js/game/mini_pc.js"></script>
+<script defer src="js/game/mini_shower.js"></script>
+<script defer src="js/game/side_00_core.js"></script>
+<script defer src="js/game/side_bills.js"></script>
+<script defer src="js/game/side_cat.js"></script>
+<script defer src="js/game/side_errands.js"></script>
+<script defer src="js/game/side_laundry.js"></script>
+<script defer src="js/game/side_lost.js"></script>
+<script defer src="js/game/side_photos.js"></script>
+<script defer src="js/game/side_recycle.js"></script>
+<script defer src="js/game/side_roach.js"></script>
+<script defer src="js/game/side_trials.js"></script>
+<script defer src="js/game/story_00_cast.js"></script>
+<script defer src="js/game/story_00_cat.js"></script>
+<script defer src="js/game/story_00_games.js"></script>
+<script defer src="js/game/story_01_checkin.js"></script>
+<script defer src="js/game/story_02_vending.js"></script>
+<script defer src="js/game/story_03_film.js"></script>
+<script defer src="js/game/story_04_parcel.js"></script>
+<script defer src="js/game/story_05_laundry.js"></script>
+<script defer src="js/game/story_06_race.js"></script>
+<script defer src="js/game/story_07_shower.js"></script>
+<script defer src="js/game/story_08_curfew.js"></script>
+<script defer src="js/game/story_09_delivery.js"></script>
+<script defer src="js/game/story_10_inspection.js"></script>
+<script defer src="js/game/story_11_water.js"></script>
+<script defer src="js/game/story_12_roof.js"></script>
+<script defer src="js/game/story_13_ending.js"></script>
+<script defer src="js/game/touch.js"></script>
+<script defer src="js/game/main.js"></script>
+<script>
+(function () {
+  'use strict';
+  var stop = function (t) { var b = document.getElementById('boot'); if (!b) return; b.querySelector('i').style.display = 'none'; document.getElementById('bootp').textContent = t; };
+  addEventListener('DOMContentLoaded', function () {
+    if (!window.THREE) { stop('3D 函式庫沒有載入。請確認電腦有連上網路，再重新整理一次。'); return; }
+    if (!window.BY || !BY.boot) { stop('遊戲檔案不完整，請重新整理一次。'); return; }
+    BY.on('loading', function () { var b = document.getElementById('boot'); if (b) b.remove(); });
+    BY.on('load_failed', function () { var b = document.getElementById('boot'); if (b && !document.querySelector('.load')) stop('遊戲沒有順利載入，請重新整理一次。'); });
+    var hot = window.claude && window.claude.hot, start = function () { BY.boot({}); };
+    if (hot && hot.snapshot) { try { hot.snapshot(function () { return { at: Date.now() }; }); } catch (e) { } }
+    if (hot && hot.ready) hot.ready(start); else start();
+  });
+})();
+</script>
+</body></html>
